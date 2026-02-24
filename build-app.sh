@@ -1,0 +1,75 @@
+#!/bin/bash
+set -e
+
+echo "🚀 Building WorkPal.app..."
+
+# 1. Build release version
+echo "📦 Building release..."
+swift build -c release
+
+# 2. Create .app bundle structure
+echo "📁 Creating app bundle..."
+rm -rf WorkPal.app
+mkdir -p WorkPal.app/Contents/MacOS
+mkdir -p WorkPal.app/Contents/Resources
+
+# 3. Copy the binary
+echo "📋 Copying binary..."
+cp .build/release/WorkPal WorkPal.app/Contents/MacOS/
+
+# 4. Create Info.plist
+echo "📝 Creating Info.plist..."
+cat > WorkPal.app/Contents/Info.plist << 'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+ "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>WorkPal</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.jeremie.workpal</string>
+    <key>CFBundleExecutable</key>
+    <string>WorkPal</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+</dict>
+</plist>
+EOF
+
+# 5. Create LaunchAgent for startup (optional)
+echo "🔧 Creating LaunchAgent (optional)..."
+mkdir -p ~/Library/LaunchAgents
+cat > ~/Library/LaunchAgents/com.jeremie.workpal.plist << EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+ "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.jeremie.workpal</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>$(pwd)/WorkPal.app/Contents/MacOS/WorkPal</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <false/>
+</dict>
+</plist>
+EOF
+
+echo "✅ Build complete!"
+echo ""
+echo "To launch the app:"
+echo "  open WorkPal.app"
+echo ""
+echo "To start at login:"
+echo "  launchctl load ~/Library/LaunchAgents/com.jeremie.workpal.plist"
+echo ""
+echo "🎯 Use Cmd+Alt+Space to toggle the palette!"
