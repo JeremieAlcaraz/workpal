@@ -41,7 +41,7 @@ Principes:
 
 ## Phase B — Domaine Recipe + Parsing Local
 
-- [ ] T05 Modéliser `Recipe`, `RecipeStep`, `RecipeInput`, `RecipeMetadata`
+- [x] T05 Modéliser `Recipe`, `RecipeStep`, `RecipeInput`, `RecipeMetadata`
       Depends on: T01, T02
       Changes: `Sources/WorkPal/Recipes/RecipeModels.swift`
       Benefits: modèle typé stable pour UI/engine/search
