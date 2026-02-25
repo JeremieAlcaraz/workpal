@@ -48,7 +48,7 @@ Principes:
       Tests: `swift build`
       Commit: `feat(recipes): add strongly typed recipe domain models`
 
-- [ ] T06 Ajouter un parser JSON MVP (source de vérité initiale)
+- [x] T06 Ajouter un parser JSON MVP (source de vérité initiale)
       Depends on: T05
       Changes: `Sources/WorkPal/Recipes/RecipeJSONDecoder.swift`
       Benefits: démarrage rapide et fiable sans dépendance externe
