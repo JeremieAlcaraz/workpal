@@ -6,8 +6,9 @@ final class CommandPaletteController {
         case expanded
     }
 
-    private let panelWidth: CGFloat = 760
-    private let compactHeight: CGFloat = 92
+    private let compactWidth: CGFloat = 600
+    private let expandedWidth: CGFloat = 760
+    private let compactHeight: CGFloat = 80
     private let expandedHeight: CGFloat = 420
     private let horizontalPadding: CGFloat = 20
     private let topPadding: CGFloat = 18
@@ -64,7 +65,7 @@ final class CommandPaletteController {
 
     private func makePanel() -> NSPanel {
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: panelWidth, height: compactHeight),
+            contentRect: NSRect(x: 0, y: 0, width: compactWidth, height: compactHeight),
             styleMask: [.nonactivatingPanel, .titled, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -81,7 +82,7 @@ final class CommandPaletteController {
         panel.hasShadow = false
         panel.hidesOnDeactivate = true
 
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: panelWidth, height: compactHeight))
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: compactWidth, height: compactHeight))
         container.autoresizingMask = [.width, .height]
         container.wantsLayer = true
         container.layer?.backgroundColor = CatppuccinFrappeTheme.mantle.cgColor
@@ -200,18 +201,26 @@ final class CommandPaletteController {
 
     private func applyMode(_ newMode: PaletteMode, animated: Bool) {
         guard let panel, let container, let input, let listView = recipeListView else { return }
+        let modeChanged = mode != newMode
         mode = newMode
 
+        let targetWidth = (newMode == .compact) ? compactWidth : expandedWidth
         let targetHeight = (newMode == .compact) ? compactHeight : expandedHeight
-        if abs(panel.frame.height - targetHeight) > 0.5 {
+        if modeChanged && (abs(panel.frame.height - targetHeight) > 0.5 || abs(panel.frame.width - targetWidth) > 0.5) {
             var frame = panel.frame
-            frame.origin.y += frame.height - targetHeight
+            frame.size.width = targetWidth
             frame.size.height = targetHeight
-            panel.setFrame(frame, display: true, animate: animated)
+            panel.setFrame(frame, display: true, animate: false)
+            panel.center()
         }
 
         let containerHeight = container.bounds.height
-        let inputY = containerHeight - topPadding - inputHeight
+        let inputY: CGFloat
+        if newMode == .compact {
+            inputY = (containerHeight - inputHeight) / 2
+        } else {
+            inputY = containerHeight - topPadding - inputHeight
+        }
         input.frame = NSRect(
             x: horizontalPadding,
             y: inputY,
