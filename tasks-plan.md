@@ -18,7 +18,7 @@ Principes:
       Tests: revue manuelle du doc + exemples valides/invalides
       Commit: `docs(mvp): define local recipe launcher vocabulary and contract`
 
-- [ ] T02 Créer l’arborescence dédiée recipes/engine/search/ui
+- [x] T02 Créer l’arborescence dédiée recipes/engine/search/ui
       Depends on: T01
       Changes: `Sources/WorkPal/Recipes/`, `Sources/WorkPal/Engine/`, `Sources/WorkPal/Search/`, `Sources/WorkPal/CommandPalette/`
       Benefits: séparation nette des responsabilités dès le départ
