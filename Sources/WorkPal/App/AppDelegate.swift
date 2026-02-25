@@ -5,6 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let hotKeyManager: GlobalHotKeyManager
     private let commandPaletteController = CommandPaletteController()
     private let spaceLauncherController: SpaceLauncherController
+    private let recipeStore = RecipeStore()
     private var appPaths: AppPaths?
 
     private lazy var spaceHoldController = SpaceHoldController(
@@ -28,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupAppPaths()
+        setupRecipeStore()
         commandPaletteController.setup()
         spaceLauncherController.setup()
         setupHotKey()
@@ -86,6 +88,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Log.info("Keyboard event tap enabled for Space hold mode", module: "Input")
         } else {
             Log.error("Failed to create keyboard event tap. Enable Input Monitoring/Accessibility for WorkPal.", module: "Input")
+        }
+    }
+
+    private func setupRecipeStore() {
+        guard let recipesDir = appPaths?.recipesDir else {
+            Log.warn("Skipping recipe loading because app paths are not initialized.", module: "Recipes")
+            return
+        }
+
+        let report = recipeStore.loadAll(from: recipesDir)
+        Log.info("Loaded recipes: \(report.loadedCount)", module: "Recipes")
+
+        if report.loadedCount == 0 {
+            Log.warn("No recipes found in \(recipesDir.path). Add JSON files in this directory.", module: "Recipes")
+        } else {
+            let ids = recipeStore.allRecipes.map(\.id).joined(separator: ", ")
+            Log.info("Recipe IDs: \(ids)", module: "Recipes")
+        }
+
+        if report.errorCount > 0 {
+            Log.error("Recipe loading errors: \(report.errorCount)", module: "Recipes")
+            for message in report.errors {
+                Log.error(message, module: "Recipes")
+            }
         }
     }
 }

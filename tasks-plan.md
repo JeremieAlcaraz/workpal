@@ -69,8 +69,8 @@ Principes:
       Tests: chargement au boot + count attendu
       Commit: `chore(recipes): add local sample recipe fixtures`
 
-- [ ] T09 Construire `RecipeStore` (load all + cache mémoire)
-      Depends on: T07, T08
+- [x] T09 Construire `RecipeStore` (load all + cache mémoire)
+      Depends on: T08
       Changes: `Sources/WorkPal/Recipes/RecipeStore.swift`
       Benefits: source unique centralisée, accès O(1) par id
       Tests: `swift build` + log nombre recipes chargées
