@@ -26,6 +26,7 @@ private final class RecipeGlowRowView: NSTableRowView {
 final class RecipeListView: NSView, NSTableViewDataSource, NSTableViewDelegate {
     private let scrollView = NSScrollView(frame: .zero)
     private let tableView = NSTableView(frame: .zero)
+    private let emptyStateLabel = NSTextField(labelWithString: "Je n'ai rien trouve pour cette recherche. On ajuste ensemble ?")
     private var recipes: [Recipe] = []
 
     override init(frame frameRect: NSRect) {
@@ -54,6 +55,17 @@ final class RecipeListView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         scrollView.autoresizingMask = [.width, .height]
 
         addSubview(scrollView)
+
+        emptyStateLabel.font = NSFont.systemFont(ofSize: 15, weight: .medium)
+        emptyStateLabel.textColor = CatppuccinFrappeTheme.subtext0.withAlphaComponent(0.96)
+        emptyStateLabel.alignment = .center
+        emptyStateLabel.lineBreakMode = .byWordWrapping
+        emptyStateLabel.maximumNumberOfLines = 2
+        emptyStateLabel.frame = NSRect(x: 24, y: bounds.midY - 20, width: bounds.width - 48, height: 40)
+        emptyStateLabel.autoresizingMask = [.width, .minYMargin, .maxYMargin]
+        emptyStateLabel.isHidden = true
+
+        addSubview(emptyStateLabel)
     }
 
     required init?(coder: NSCoder) {
@@ -65,8 +77,12 @@ final class RecipeListView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         tableView.reloadData()
         if !recipes.isEmpty {
             tableView.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+            emptyStateLabel.isHidden = true
+            scrollView.isHidden = false
         } else {
             tableView.deselectAll(nil)
+            emptyStateLabel.isHidden = false
+            scrollView.isHidden = true
         }
     }
 

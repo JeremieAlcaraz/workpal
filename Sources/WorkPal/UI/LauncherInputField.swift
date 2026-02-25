@@ -4,10 +4,19 @@ import Carbon
 final class LauncherInputField: NSTextField {
     var onEscape: (() -> Void)?
     var onArrowDown: (() -> Void)?
+    var onArrowUp: (() -> Void)?
 
     override func doCommand(by selector: Selector) {
-        if selector == #selector(NSResponder.moveDown(_:)) {
+        if selector == #selector(NSResponder.moveDown(_:))
+            || selector == #selector(NSResponder.moveToEndOfDocument(_:))
+            || selector == #selector(NSResponder.moveToEndOfParagraph(_:)) {
             onArrowDown?()
+            return
+        }
+        if selector == #selector(NSResponder.moveUp(_:))
+            || selector == #selector(NSResponder.moveToBeginningOfDocument(_:))
+            || selector == #selector(NSResponder.moveToBeginningOfParagraph(_:)) {
+            onArrowUp?()
             return
         }
         super.doCommand(by: selector)
@@ -20,6 +29,10 @@ final class LauncherInputField: NSTextField {
         }
         if event.keyCode == UInt16(kVK_DownArrow) {
             onArrowDown?()
+            return
+        }
+        if event.keyCode == UInt16(kVK_UpArrow) {
+            onArrowUp?()
             return
         }
         super.keyDown(with: event)
