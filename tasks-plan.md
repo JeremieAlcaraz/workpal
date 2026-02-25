@@ -25,7 +25,7 @@ Principes:
       Tests: `swift build`
       Commit: `refactor(structure): add recipe engine and search module folders`
 
-- [ ] T03 Ajouter `AppPaths` XDG-compliant et dossier recipes local
+- [x] T03 Ajouter `AppPaths` XDG-compliant et dossier recipes local
   Depends on: T02
   Changes: `Sources/WorkPal/Config/AppPaths.swift`
   Benefits: point unique XDG pour config/data/cache + fallback standard

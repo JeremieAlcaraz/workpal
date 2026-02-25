@@ -5,6 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let hotKeyManager: GlobalHotKeyManager
     private let commandPaletteController = CommandPaletteController()
     private let spaceLauncherController: SpaceLauncherController
+    private var appPaths: AppPaths?
 
     private lazy var spaceHoldController = SpaceHoldController(
         holdDuration: settings.holdSpaceDuration,
@@ -26,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        setupAppPaths()
         commandPaletteController.setup()
         spaceLauncherController.setup()
         setupHotKey()
@@ -43,6 +45,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.commandPaletteController.toggle()
         }
         hotKeyManager.register()
+    }
+
+    private func setupAppPaths() {
+        do {
+            let paths = try AppPaths.resolve()
+            try paths.ensureDirectoriesExist()
+            appPaths = paths
+
+            print("XDG config: \(paths.configDir.path)")
+            print("XDG data: \(paths.dataDir.path)")
+            print("XDG cache: \(paths.cacheDir.path)")
+            print("Recipes dir: \(paths.recipesDir.path)")
+        } catch {
+            print("Failed to initialize XDG paths: \(error.localizedDescription)")
+        }
     }
 
     private func setupSpaceHoldMode() {
