@@ -1,5 +1,29 @@
 import AppKit
 
+private final class RecipeGlowRowView: NSTableRowView {
+    override func drawSelection(in dirtyRect: NSRect) {
+        guard selectionHighlightStyle != .none else { return }
+
+        let rect = bounds.insetBy(dx: 2, dy: 1)
+        let path = NSBezierPath(roundedRect: rect, xRadius: 9, yRadius: 9)
+
+        NSGraphicsContext.current?.saveGraphicsState()
+        let glow = NSShadow()
+        glow.shadowBlurRadius = 12
+        glow.shadowOffset = .zero
+        glow.shadowColor = NSColor.white.withAlphaComponent(0.45)
+        glow.set()
+
+        CatppuccinFrappeTheme.blue.withAlphaComponent(0.20).setFill()
+        path.fill()
+
+        NSColor.white.withAlphaComponent(0.95).setStroke()
+        path.lineWidth = 1.3
+        path.stroke()
+        NSGraphicsContext.current?.restoreGraphicsState()
+    }
+}
+
 final class RecipeListView: NSView, NSTableViewDataSource, NSTableViewDelegate {
     private let scrollView = NSScrollView(frame: .zero)
     private let tableView = NSTableView(frame: .zero)
@@ -42,11 +66,27 @@ final class RecipeListView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         tableView.reloadData()
         if !recipes.isEmpty {
             tableView.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+        } else {
+            tableView.deselectAll(nil)
         }
+    }
+
+    func focusList() {
+        window?.makeFirstResponder(tableView)
+    }
+
+    func selectedRecipe() -> Recipe? {
+        let row = tableView.selectedRow
+        guard row >= 0, row < recipes.count else { return nil }
+        return recipes[row]
     }
 
     func numberOfRows(in tableView: NSTableView) -> Int {
         recipes.count
+    }
+
+    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+        RecipeGlowRowView()
     }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {

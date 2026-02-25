@@ -1,19 +1,36 @@
 import AppKit
 
 final class CommandPaletteController {
+    private enum PaletteMode {
+        case compact
+        case expanded
+    }
+
+    private let panelWidth: CGFloat = 760
+    private let compactHeight: CGFloat = 92
+    private let expandedHeight: CGFloat = 420
+    private let horizontalPadding: CGFloat = 20
+    private let topPadding: CGFloat = 18
+    private let inputHeight: CGFloat = 30
+    private let listBottomPadding: CGFloat = 20
+
     private var panel: NSPanel?
+    private var container: NSView?
     private var input: LauncherInputField?
     private var recipeListView: RecipeListView?
+    private var inputChangeObserver: NSObjectProtocol?
     private var recipes: [Recipe] = []
+    private var filteredRecipes: [Recipe] = []
+    private var mode: PaletteMode = .compact
 
     func setup() {
         panel = makePanel()
-        recipeListView?.update(recipes: recipes)
+        applyMode(.compact, animated: false)
     }
 
     func setRecipes(_ recipes: [Recipe]) {
         self.recipes = recipes
-        recipeListView?.update(recipes: recipes)
+        applyFilter(with: input?.stringValue ?? "")
     }
 
     func toggle() {
@@ -42,11 +59,12 @@ final class CommandPaletteController {
         if let input {
             panel.makeFirstResponder(input)
         }
+        applyFilter(with: input?.stringValue ?? "")
     }
 
     private func makePanel() -> NSPanel {
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 760, height: 420),
+            contentRect: NSRect(x: 0, y: 0, width: panelWidth, height: compactHeight),
             styleMask: [.nonactivatingPanel, .titled, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -63,7 +81,7 @@ final class CommandPaletteController {
         panel.hasShadow = false
         panel.hidesOnDeactivate = true
 
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: 760, height: 420))
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: panelWidth, height: compactHeight))
         container.autoresizingMask = [.width, .height]
         container.wantsLayer = true
         container.layer?.backgroundColor = CatppuccinFrappeTheme.mantle.cgColor
@@ -72,7 +90,7 @@ final class CommandPaletteController {
         container.layer?.masksToBounds = false
         panel.contentView = container
 
-        let input = LauncherInputField(frame: NSRect(x: 20, y: 372, width: 720, height: 30))
+        let input = LauncherInputField(frame: .zero)
         input.placeholderString = "Type a command..."
         input.isBezeled = false
         input.isBordered = false
@@ -92,9 +110,21 @@ final class CommandPaletteController {
         input.onEscape = { [weak self] in
             self?.close()
         }
+        input.onArrowDown = { [weak self] in
+            self?.focusRecipeListFromInput()
+        }
 
-        let listView = RecipeListView(frame: NSRect(x: 20, y: 20, width: 720, height: 340))
+        inputChangeObserver = NotificationCenter.default.addObserver(
+            forName: NSControl.textDidChangeNotification,
+            object: input,
+            queue: .main
+        ) { [weak self] _ in
+            self?.applyFilter(with: input.stringValue)
+        }
+
+        let listView = RecipeListView(frame: .zero)
         listView.autoresizingMask = [.width, .height]
+        listView.isHidden = true
 
         container.addSubview(input)
         container.addSubview(listView)
@@ -102,8 +132,104 @@ final class CommandPaletteController {
 
         GlowEffects.applyAnimatedTriColorGlow(to: container, cornerRadius: 14, style: .subtle)
 
+        self.container = container
         self.input = input
         self.recipeListView = listView
         return panel
+    }
+
+    deinit {
+        if let observer = inputChangeObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+    }
+
+    private func applyFilter(with rawQuery: String) {
+        let query = rawQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if query.isEmpty {
+            filteredRecipes = []
+            recipeListView?.update(recipes: [])
+            applyMode(.compact, animated: true)
+            return
+        }
+
+        filteredRecipes = searchRecipes(query: query)
+        recipeListView?.update(recipes: filteredRecipes)
+        applyMode(.expanded, animated: true)
+    }
+
+    private func searchRecipes(query: String) -> [Recipe] {
+        let q = query.lowercased()
+        let scored = recipes.compactMap { recipe -> (Recipe, Int)? in
+            var score = 0
+            let title = recipe.title.lowercased()
+            let id = recipe.id.lowercased()
+            let keywords = recipe.keywords.map { $0.lowercased() }
+            let tags = recipe.tags.map { $0.lowercased() }
+
+            if title == q { score += 600 }
+            if id == q { score += 550 }
+            if title.hasPrefix(q) { score += 400 }
+            if id.hasPrefix(q) { score += 320 }
+            if title.contains(q) { score += 220 }
+            if id.contains(q) { score += 180 }
+            if keywords.contains(where: { $0 == q }) { score += 200 }
+            if tags.contains(where: { $0 == q }) { score += 140 }
+            if keywords.contains(where: { $0.contains(q) }) { score += 120 }
+            if tags.contains(where: { $0.contains(q) }) { score += 90 }
+
+            return score > 0 ? (recipe, score) : nil
+        }
+
+        return scored
+            .sorted {
+                if $0.1 == $1.1 {
+                    return $0.0.title.localizedCaseInsensitiveCompare($1.0.title) == .orderedAscending
+                }
+                return $0.1 > $1.1
+            }
+            .map { $0.0 }
+    }
+
+    private func focusRecipeListFromInput() {
+        guard mode == .expanded else { return }
+        guard !(filteredRecipes.isEmpty) else { return }
+        recipeListView?.focusList()
+    }
+
+    private func applyMode(_ newMode: PaletteMode, animated: Bool) {
+        guard let panel, let container, let input, let listView = recipeListView else { return }
+        mode = newMode
+
+        let targetHeight = (newMode == .compact) ? compactHeight : expandedHeight
+        if abs(panel.frame.height - targetHeight) > 0.5 {
+            var frame = panel.frame
+            frame.origin.y += frame.height - targetHeight
+            frame.size.height = targetHeight
+            panel.setFrame(frame, display: true, animate: animated)
+        }
+
+        let containerHeight = container.bounds.height
+        let inputY = containerHeight - topPadding - inputHeight
+        input.frame = NSRect(
+            x: horizontalPadding,
+            y: inputY,
+            width: container.bounds.width - 2 * horizontalPadding,
+            height: inputHeight
+        )
+
+        if newMode == .expanded {
+            listView.isHidden = false
+            listView.frame = NSRect(
+                x: horizontalPadding,
+                y: listBottomPadding,
+                width: container.bounds.width - 2 * horizontalPadding,
+                height: max(0, inputY - listBottomPadding - 10)
+            )
+        } else {
+            listView.isHidden = true
+            listView.frame = NSRect.zero
+        }
     }
 }

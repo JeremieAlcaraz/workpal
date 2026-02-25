@@ -194,8 +194,8 @@ Principes:
       Tests: ouvrir palette et voir liste initiale
       Commit: `feat(ui): add recipe list view in command palette`
 
-- [ ] T26 Lier input texte -> recherche live -> liste triée
-      Depends on: T20, T25
+- [x] T26 Lier input texte -> recherche live -> liste triée
+      Depends on: T25
       Changes: `CommandPaletteController`, `RecipeListView`
       Benefits: UX principale utilisable
       Tests: taper query et observer tri dynamique
