@@ -26,7 +26,7 @@ private final class RecipeGlowRowView: NSTableRowView {
 final class RecipeListView: NSView, NSTableViewDataSource, NSTableViewDelegate {
     private let scrollView = NSScrollView(frame: .zero)
     private let tableView = NSTableView(frame: .zero)
-    private let emptyStateLabel = NSTextField(labelWithString: "Je n'ai rien trouve pour cette recherche. On ajuste ensemble ?")
+    private let emptyStateLabel = NSTextField(labelWithString: "Oups, je n'ai rien trouve pour l'instant. On va trouver ensemble 💜")
     private var recipes: [Recipe] = []
 
     override init(frame frameRect: NSRect) {
@@ -56,7 +56,7 @@ final class RecipeListView: NSView, NSTableViewDataSource, NSTableViewDelegate {
 
         addSubview(scrollView)
 
-        emptyStateLabel.font = NSFont.systemFont(ofSize: 15, weight: .medium)
+        emptyStateLabel.font = NSFont.systemFont(ofSize: 18, weight: .semibold)
         emptyStateLabel.textColor = CatppuccinFrappeTheme.subtext0.withAlphaComponent(0.96)
         emptyStateLabel.alignment = .center
         emptyStateLabel.lineBreakMode = .byWordWrapping
