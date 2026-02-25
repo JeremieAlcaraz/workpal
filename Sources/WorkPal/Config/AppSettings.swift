@@ -9,7 +9,9 @@ struct AppSettings {
     let disableAfterTypingWindow: TimeInterval = 0.0
     let spaceHoldExcludedAppMatchers: Set<String> = [
         "com.raycast",
-        "raycast"
+        "raycast",
+        "com.github.wez.wezterm",
+        "wezterm"
     ]
     let enableSpaceHoldDebugLogs: Bool = true
 }

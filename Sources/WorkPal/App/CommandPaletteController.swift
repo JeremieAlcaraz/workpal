@@ -46,6 +46,9 @@ final class CommandPaletteController: NSObject, NSTextFieldDelegate {
 
     func close() {
         panel?.orderOut(nil)
+        DispatchQueue.main.async {
+            NSApp.hide(nil)
+        }
     }
 
     var isVisible: Bool {

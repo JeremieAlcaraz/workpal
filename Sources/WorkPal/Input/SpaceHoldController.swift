@@ -9,6 +9,7 @@ final class SpaceHoldController {
     private let holdDuration: TimeInterval
     private let disableAfterTypingWindow: TimeInterval
     private let excludedAppMatchers: Set<String>
+    private let normalizedExcludedAppMatchers: Set<String>
     private let enableDebugLogs: Bool
     private let syntheticEventMarker: Int64 = 0x57504C53 // "WPLS"
 
@@ -27,7 +28,8 @@ final class SpaceHoldController {
     ) {
         self.holdDuration = holdDuration
         self.disableAfterTypingWindow = disableAfterTypingWindow
-        self.excludedAppMatchers = Set(excludedAppMatchers.map { $0.lowercased() })
+        self.excludedAppMatchers = Set(excludedAppMatchers.map { $0.lowercased().trimmingCharacters(in: .whitespacesAndNewlines) })
+        self.normalizedExcludedAppMatchers = Set(self.excludedAppMatchers.map(Self.normalizedMatcher))
         self.enableDebugLogs = enableDebugLogs
     }
 
@@ -157,11 +159,10 @@ final class SpaceHoldController {
         for app in candidates {
             let bundleID = app.bundleIdentifier?.lowercased() ?? ""
             let appName = app.localizedName?.lowercased() ?? ""
-            let matched = excludedAppMatchers.contains(where: { matcher in
-                bundleID.contains(matcher) || appName.contains(matcher)
-            })
+            let executableName = app.executableURL?.deletingPathExtension().lastPathComponent.lowercased() ?? ""
+            let matched = matchesExcludedApp(bundleID: bundleID, appName: appName, executableName: executableName)
             if enableDebugLogs {
-                Log.debug("Space candidate app: name=\(appName) bundle=\(bundleID) pid=\(app.processIdentifier) matched=\(matched)", module: "Input")
+                Log.debug("Space candidate app: name=\(appName) bundle=\(bundleID) exec=\(executableName) pid=\(app.processIdentifier) matched=\(matched)", module: "Input")
             }
             if matched {
                 if enableDebugLogs {
@@ -178,5 +179,30 @@ final class SpaceHoldController {
         }
 
         return false
+    }
+
+    private func matchesExcludedApp(bundleID: String, appName: String, executableName: String) -> Bool {
+        if excludedAppMatchers.contains(where: { matcher in
+            bundleID.contains(matcher) || appName.contains(matcher) || executableName.contains(matcher)
+        }) {
+            return true
+        }
+
+        let normalizedBundle = Self.normalizedMatcher(bundleID)
+        let normalizedName = Self.normalizedMatcher(appName)
+        let normalizedExec = Self.normalizedMatcher(executableName)
+
+        return normalizedExcludedAppMatchers.contains(where: { matcher in
+            normalizedBundle.contains(matcher) || normalizedName.contains(matcher) || normalizedExec.contains(matcher)
+        })
+    }
+
+    private static func normalizedMatcher(_ value: String) -> String {
+        value
+            .lowercased()
+            .unicodeScalars
+            .filter { CharacterSet.alphanumerics.contains($0) }
+            .map(String.init)
+            .joined()
     }
 }
