@@ -320,6 +320,10 @@ final class CommandPaletteController: NSObject, NSTextFieldDelegate {
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        if commandSelector == #selector(NSResponder.cancelOperation(_:)) {
+            close()
+            return true
+        }
         if commandSelector == #selector(NSResponder.moveDown(_:))
             || commandSelector == #selector(NSResponder.moveToEndOfDocument(_:))
             || commandSelector == #selector(NSResponder.moveToEndOfParagraph(_:)) {

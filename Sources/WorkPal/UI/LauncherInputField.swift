@@ -7,6 +7,10 @@ final class LauncherInputField: NSTextField {
     var onArrowUp: (() -> Void)?
 
     override func doCommand(by selector: Selector) {
+        if selector == #selector(NSResponder.cancelOperation(_:)) {
+            onEscape?()
+            return
+        }
         if selector == #selector(NSResponder.moveDown(_:))
             || selector == #selector(NSResponder.moveToEndOfDocument(_:))
             || selector == #selector(NSResponder.moveToEndOfParagraph(_:)) {

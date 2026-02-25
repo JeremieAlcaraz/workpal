@@ -8,6 +8,8 @@ final class SpaceHoldController {
 
     private let holdDuration: TimeInterval
     private let disableAfterTypingWindow: TimeInterval
+    private let excludedAppMatchers: Set<String>
+    private let enableDebugLogs: Bool
     private let syntheticEventMarker: Int64 = 0x57504C53 // "WPLS"
 
     private var spaceHoldTimer: Timer?
@@ -17,9 +19,16 @@ final class SpaceHoldController {
     private var spacePressToken: UInt64 = 0
     private var lastTypingAt: TimeInterval = 0
 
-    init(holdDuration: TimeInterval, disableAfterTypingWindow: TimeInterval) {
+    init(
+        holdDuration: TimeInterval,
+        disableAfterTypingWindow: TimeInterval,
+        excludedAppMatchers: Set<String> = [],
+        enableDebugLogs: Bool = false
+    ) {
         self.holdDuration = holdDuration
         self.disableAfterTypingWindow = disableAfterTypingWindow
+        self.excludedAppMatchers = Set(excludedAppMatchers.map { $0.lowercased() })
+        self.enableDebugLogs = enableDebugLogs
     }
 
     func handleEvent(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
@@ -45,6 +54,10 @@ final class SpaceHoldController {
         }
 
         guard isSpace, !hasModifiers else {
+            return Unmanaged.passUnretained(event)
+        }
+
+        if shouldBypassForFrontmostApp(event: event) {
             return Unmanaged.passUnretained(event)
         }
 
@@ -117,5 +130,53 @@ final class SpaceHoldController {
         down?.post(tap: .cgAnnotatedSessionEventTap)
         up?.post(tap: .cgAnnotatedSessionEventTap)
         isPostingSyntheticSpace = false
+    }
+
+    private func shouldBypassForFrontmostApp(event: CGEvent) -> Bool {
+        guard !excludedAppMatchers.isEmpty else { return false }
+
+        var candidates: [NSRunningApplication] = []
+
+        if let frontmost = NSWorkspace.shared.frontmostApplication {
+            candidates.append(frontmost)
+        }
+        if let menuOwner = NSWorkspace.shared.menuBarOwningApplication {
+            candidates.append(menuOwner)
+        }
+
+        let targetPID = event.getIntegerValueField(.eventTargetUnixProcessID)
+        if targetPID > 0, let targetApp = NSRunningApplication(processIdentifier: pid_t(targetPID)) {
+            candidates.append(targetApp)
+        }
+
+        let sourcePID = event.getIntegerValueField(.eventSourceUnixProcessID)
+        if sourcePID > 0, let sourceApp = NSRunningApplication(processIdentifier: pid_t(sourcePID)) {
+            candidates.append(sourceApp)
+        }
+
+        for app in candidates {
+            let bundleID = app.bundleIdentifier?.lowercased() ?? ""
+            let appName = app.localizedName?.lowercased() ?? ""
+            let matched = excludedAppMatchers.contains(where: { matcher in
+                bundleID.contains(matcher) || appName.contains(matcher)
+            })
+            if enableDebugLogs {
+                Log.debug("Space candidate app: name=\(appName) bundle=\(bundleID) pid=\(app.processIdentifier) matched=\(matched)", module: "Input")
+            }
+            if matched {
+                if enableDebugLogs {
+                    Log.info("Space bypass active for app: \(appName) (\(bundleID))", module: "Input")
+                }
+                return true
+            }
+        }
+
+        if enableDebugLogs {
+            let targetPID = event.getIntegerValueField(.eventTargetUnixProcessID)
+            let sourcePID = event.getIntegerValueField(.eventSourceUnixProcessID)
+            Log.debug("No bypass match for Space event (targetPID=\(targetPID), sourcePID=\(sourcePID))", module: "Input")
+        }
+
+        return false
     }
 }

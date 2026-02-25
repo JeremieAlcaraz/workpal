@@ -7,4 +7,9 @@ struct AppSettings {
     let holdSpaceDuration: TimeInterval = 0.5
     let ignoreFirstKeysWindow: TimeInterval = 0.20
     let disableAfterTypingWindow: TimeInterval = 0.0
+    let spaceHoldExcludedAppMatchers: Set<String> = [
+        "com.raycast",
+        "raycast"
+    ]
+    let enableSpaceHoldDebugLogs: Bool = true
 }

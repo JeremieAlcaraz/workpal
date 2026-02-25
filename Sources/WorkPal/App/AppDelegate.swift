@@ -10,7 +10,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private lazy var spaceHoldController = SpaceHoldController(
         holdDuration: settings.holdSpaceDuration,
-        disableAfterTypingWindow: settings.disableAfterTypingWindow
+        disableAfterTypingWindow: settings.disableAfterTypingWindow,
+        excludedAppMatchers: settings.spaceHoldExcludedAppMatchers,
+        enableDebugLogs: settings.enableSpaceHoldDebugLogs
     )
 
     private var keyboardTap: GlobalKeyboardEventTap?
@@ -86,6 +88,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if keyboardTap?.start() == true {
             Log.info("Keyboard event tap enabled for Space hold mode", module: "Input")
+            let excluded = settings.spaceHoldExcludedAppMatchers.sorted().joined(separator: ", ")
+            Log.info("Space hold bypass for apps: \(excluded)", module: "Input")
         } else {
             Log.error("Failed to create keyboard event tap. Enable Input Monitoring/Accessibility for WorkPal.", module: "Input")
         }
