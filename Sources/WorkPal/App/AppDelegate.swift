@@ -53,12 +53,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try paths.ensureDirectoriesExist()
             appPaths = paths
 
-            print("XDG config: \(paths.configDir.path)")
-            print("XDG data: \(paths.dataDir.path)")
-            print("XDG cache: \(paths.cacheDir.path)")
-            print("Recipes dir: \(paths.recipesDir.path)")
+            Log.info("XDG config: \(paths.configDir.path)", module: "AppPaths")
+            Log.info("XDG data: \(paths.dataDir.path)", module: "AppPaths")
+            Log.info("XDG cache: \(paths.cacheDir.path)", module: "AppPaths")
+            Log.info("Recipes dir: \(paths.recipesDir.path)", module: "AppPaths")
         } catch {
-            print("Failed to initialize XDG paths: \(error.localizedDescription)")
+            Log.error("Failed to initialize XDG paths: \(error.localizedDescription)", module: "AppPaths")
         }
     }
 
@@ -83,9 +83,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         if keyboardTap?.start() == true {
-            print("Keyboard event tap enabled for Space hold mode")
+            Log.info("Keyboard event tap enabled for Space hold mode", module: "Input")
         } else {
-            print("Failed to create keyboard event tap. Enable Input Monitoring/Accessibility for WorkPal.")
+            Log.error("Failed to create keyboard event tap. Enable Input Monitoring/Accessibility for WorkPal.", module: "Input")
         }
     }
 }

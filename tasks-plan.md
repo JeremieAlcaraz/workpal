@@ -32,7 +32,7 @@ Principes:
   Tests: `swift build` + log du path au démarrage
   Commit: `feat(config): add xdg-compliant app paths and local recipe directory resolution`
 
-- [ ] T04 Injecter un logger minimal structuré
+- [x] T04 Injecter un logger minimal structuré
       Depends on: T02
       Changes: `Sources/WorkPal/App/Logger.swift`, wiring `AppDelegate`
       Benefits: debug facile, base pour diagnostics perf
