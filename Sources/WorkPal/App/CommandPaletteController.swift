@@ -1,6 +1,6 @@
 import AppKit
 
-final class CommandPaletteController {
+final class CommandPaletteController: NSObject, NSTextFieldDelegate {
     private enum PaletteMode {
         case compact
         case expanded
@@ -113,8 +113,12 @@ final class CommandPaletteController {
             self?.close()
         }
         input.onArrowDown = { [weak self] in
-            self?.focusRecipeListFromInput()
+            self?.moveSelectionFromInput(delta: 1)
         }
+        input.onArrowUp = { [weak self] in
+            self?.moveSelectionFromInput(delta: -1)
+        }
+        input.delegate = self
 
         inputChangeObserver = NotificationCenter.default.addObserver(
             forName: NSControl.textDidChangeNotification,
@@ -158,7 +162,9 @@ final class CommandPaletteController {
 
         filteredRecipes = searchRecipes(query: query)
         recipeListView?.update(recipes: filteredRecipes)
-        applyMode(.expanded, animated: true)
+        recipeListView?.selectFirstRow()
+        // Keep typing/navigation immediate; avoid perceived lag from list transition animation.
+        applyMode(.expanded, animated: false)
     }
 
     private func searchRecipes(query: String) -> [Recipe] {
@@ -194,10 +200,21 @@ final class CommandPaletteController {
             .map { $0.0 }
     }
 
+    private func moveSelectionFromInput(delta: Int) {
+        guard !filteredRecipes.isEmpty else { return }
+        applyMode(.expanded, animated: false)
+        recipeListView?.moveSelection(delta: delta)
+        if let input {
+            panel?.makeFirstResponder(input)
+        }
+    }
+
     private func focusRecipeListFromInput() {
-        guard mode == .expanded else { return }
-        guard !(filteredRecipes.isEmpty) else { return }
-        recipeListView?.focusList()
+        guard !filteredRecipes.isEmpty else { return }
+        recipeListView?.moveSelection(delta: 1)
+        if let input {
+            panel?.makeFirstResponder(input)
+        }
     }
 
     private func applyMode(_ newMode: PaletteMode, animated: Bool) {
@@ -300,5 +317,23 @@ final class CommandPaletteController {
             listView.frame = NSRect.zero
             self?.isAnimatingListTransition = false
         }
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        if commandSelector == #selector(NSResponder.moveDown(_:))
+            || commandSelector == #selector(NSResponder.moveToEndOfDocument(_:))
+            || commandSelector == #selector(NSResponder.moveToEndOfParagraph(_:)) {
+            guard !filteredRecipes.isEmpty else { return true }
+            recipeListView?.moveSelection(delta: 1)
+            return true
+        }
+        if commandSelector == #selector(NSResponder.moveUp(_:))
+            || commandSelector == #selector(NSResponder.moveToBeginningOfDocument(_:))
+            || commandSelector == #selector(NSResponder.moveToBeginningOfParagraph(_:)) {
+            guard !filteredRecipes.isEmpty else { return true }
+            recipeListView?.moveSelection(delta: -1)
+            return true
+        }
+        return false
     }
 }

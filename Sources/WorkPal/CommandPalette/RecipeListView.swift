@@ -1,5 +1,4 @@
 import AppKit
-
 private final class RecipeGlowRowView: NSTableRowView {
     override func drawSelection(in dirtyRect: NSRect) {
         guard selectionHighlightStyle != .none else { return }
@@ -72,7 +71,24 @@ final class RecipeListView: NSView, NSTableViewDataSource, NSTableViewDelegate {
     }
 
     func focusList() {
+        if tableView.selectedRow < 0, !recipes.isEmpty {
+            tableView.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+        }
         window?.makeFirstResponder(tableView)
+    }
+
+    func selectFirstRow() {
+        guard !recipes.isEmpty else { return }
+        tableView.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+        tableView.scrollRowToVisible(0)
+    }
+
+    func moveSelection(delta: Int) {
+        guard !recipes.isEmpty else { return }
+        let current = max(0, tableView.selectedRow)
+        let next = min(max(0, current + delta), recipes.count - 1)
+        tableView.selectRowIndexes(IndexSet(integer: next), byExtendingSelection: false)
+        tableView.scrollRowToVisible(next)
     }
 
     func selectedRecipe() -> Recipe? {
