@@ -6,12 +6,12 @@ final class CommandPaletteController {
         case expanded
     }
 
-    private let compactWidth: CGFloat = 600
+    private let compactWidth: CGFloat = 760
     private let expandedWidth: CGFloat = 760
     private let compactHeight: CGFloat = 80
     private let expandedHeight: CGFloat = 420
     private let horizontalPadding: CGFloat = 20
-    private let topPadding: CGFloat = 18
+    private let topPadding: CGFloat = 25
     private let inputHeight: CGFloat = 30
     private let listBottomPadding: CGFloat = 20
 
@@ -23,6 +23,7 @@ final class CommandPaletteController {
     private var recipes: [Recipe] = []
     private var filteredRecipes: [Recipe] = []
     private var mode: PaletteMode = .compact
+    private var isAnimatingListTransition = false
 
     func setup() {
         panel = makePanel()
@@ -208,19 +209,20 @@ final class CommandPaletteController {
         let targetHeight = (newMode == .compact) ? compactHeight : expandedHeight
         if modeChanged && (abs(panel.frame.height - targetHeight) > 0.5 || abs(panel.frame.width - targetWidth) > 0.5) {
             var frame = panel.frame
+            let deltaW = targetWidth - frame.width
+            let deltaH = targetHeight - frame.height
+
+            // Keep top edge fixed and expand mostly downward, while keeping horizontal center.
+            frame.origin.x -= deltaW / 2
+            frame.origin.y -= deltaH
             frame.size.width = targetWidth
             frame.size.height = targetHeight
+
             panel.setFrame(frame, display: true, animate: false)
-            panel.center()
         }
 
         let containerHeight = container.bounds.height
-        let inputY: CGFloat
-        if newMode == .compact {
-            inputY = (containerHeight - inputHeight) / 2
-        } else {
-            inputY = containerHeight - topPadding - inputHeight
-        }
+        let inputY = containerHeight - topPadding - inputHeight
         input.frame = NSRect(
             x: horizontalPadding,
             y: inputY,
@@ -228,17 +230,75 @@ final class CommandPaletteController {
             height: inputHeight
         )
 
+        let finalListFrame = NSRect(
+            x: horizontalPadding,
+            y: listBottomPadding,
+            width: container.bounds.width - 2 * horizontalPadding,
+            height: max(0, inputY - listBottomPadding - 10)
+        )
+
         if newMode == .expanded {
-            listView.isHidden = false
-            listView.frame = NSRect(
-                x: horizontalPadding,
-                y: listBottomPadding,
-                width: container.bounds.width - 2 * horizontalPadding,
-                height: max(0, inputY - listBottomPadding - 10)
-            )
+            if modeChanged && animated {
+                animateListIn(listView, finalFrame: finalListFrame)
+            } else {
+                listView.alphaValue = 1
+                listView.isHidden = false
+                listView.frame = finalListFrame
+            }
         } else {
+            if modeChanged && animated {
+                animateListOut(listView)
+            } else {
+                listView.alphaValue = 0
+                listView.isHidden = true
+                listView.frame = NSRect.zero
+            }
+        }
+    }
+
+    private func animateListIn(_ listView: NSView, finalFrame: NSRect) {
+        guard !isAnimatingListTransition else {
+            listView.alphaValue = 1
+            listView.isHidden = false
+            listView.frame = finalFrame
+            return
+        }
+
+        isAnimatingListTransition = true
+        listView.isHidden = false
+        listView.alphaValue = 0
+        listView.frame = finalFrame.offsetBy(dx: 0, dy: -8)
+
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.14
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            listView.animator().alphaValue = 1
+            listView.animator().frame = finalFrame
+        } completionHandler: { [weak self] in
+            self?.isAnimatingListTransition = false
+        }
+    }
+
+    private func animateListOut(_ listView: NSView) {
+        guard !isAnimatingListTransition else {
+            listView.alphaValue = 0
             listView.isHidden = true
             listView.frame = NSRect.zero
+            return
+        }
+
+        isAnimatingListTransition = true
+        let startFrame = listView.frame
+
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.10
+            context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            listView.animator().alphaValue = 0
+            listView.animator().frame = startFrame.offsetBy(dx: 0, dy: -6)
+        } completionHandler: { [weak self] in
+            listView.isHidden = true
+            listView.frame = NSRect.zero
+            self?.isAnimatingListTransition = false
         }
     }
 }
