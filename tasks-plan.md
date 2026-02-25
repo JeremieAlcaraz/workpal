@@ -25,12 +25,12 @@ Principes:
       Tests: `swift build`
       Commit: `refactor(structure): add recipe engine and search module folders`
 
-- [ ] T03 Ajouter `AppPaths` et dossier recipes local
-      Depends on: T02
-      Changes: `Sources/WorkPal/Config/AppPaths.swift`
-      Benefits: point unique pour `~/.workpal/recipes.d` (ou dossier projet en dev)
-      Tests: `swift build` + log du path au démarrage
-      Commit: `feat(config): add app paths and local recipe directory resolution`
+- [ ] T03 Ajouter `AppPaths` XDG-compliant et dossier recipes local
+  Depends on: T02
+  Changes: `Sources/WorkPal/Config/AppPaths.swift`
+  Benefits: point unique XDG pour config/data/cache + fallback standard
+  Tests: `swift build` + log du path au démarrage
+  Commit: `feat(config): add xdg-compliant app paths and local recipe directory resolution`
 
 - [ ] T04 Injecter un logger minimal structuré
       Depends on: T02

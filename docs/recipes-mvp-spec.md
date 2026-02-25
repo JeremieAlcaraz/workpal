@@ -16,6 +16,20 @@ Hors scope MVP:
 - DSL conditionnel complexe (`if/else`, boucles)
 - templates avancés
 
+## 1.1 Stockage XDG (obligatoire)
+
+Le projet suit XDG Base Directory Spec pour config/data/cache.
+
+- Config recipes:
+  - `${XDG_CONFIG_HOME}/workpal/recipes.d` si défini
+  - fallback: `~/.config/workpal/recipes.d`
+- Data runtime (historique, MRU, etc.):
+  - `${XDG_DATA_HOME}/workpal` si défini
+  - fallback: `~/.local/share/workpal`
+- Cache/index:
+  - `${XDG_CACHE_HOME}/workpal` si défini
+  - fallback: `~/.cache/workpal`
+
 ## 2. Vocabulaire
 
 - `Recipe`: définition versionnée d’un workflow exécutable.
@@ -113,6 +127,8 @@ Règles:
 Règles:
 - `title` obligatoire
 - `body` optionnel
+- n'exécute aucune commande système: affiche uniquement une notification utilisateur
+- usage principal MVP: feedback de fin/erreur d'une recipe
 
 ## 5. Execution Contract
 
