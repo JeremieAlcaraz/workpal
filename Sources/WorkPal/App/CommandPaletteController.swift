@@ -3,9 +3,17 @@ import AppKit
 final class CommandPaletteController {
     private var panel: NSPanel?
     private var input: LauncherInputField?
+    private var recipeListView: RecipeListView?
+    private var recipes: [Recipe] = []
 
     func setup() {
         panel = makePanel()
+        recipeListView?.update(recipes: recipes)
+    }
+
+    func setRecipes(_ recipes: [Recipe]) {
+        self.recipes = recipes
+        recipeListView?.update(recipes: recipes)
     }
 
     func toggle() {
@@ -38,7 +46,7 @@ final class CommandPaletteController {
 
     private func makePanel() -> NSPanel {
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 600, height: 80),
+            contentRect: NSRect(x: 0, y: 0, width: 760, height: 420),
             styleMask: [.nonactivatingPanel, .titled, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -55,7 +63,7 @@ final class CommandPaletteController {
         panel.hasShadow = false
         panel.hidesOnDeactivate = true
 
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: 600, height: 80))
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 760, height: 420))
         container.autoresizingMask = [.width, .height]
         container.wantsLayer = true
         container.layer?.backgroundColor = CatppuccinFrappeTheme.mantle.cgColor
@@ -64,7 +72,7 @@ final class CommandPaletteController {
         container.layer?.masksToBounds = false
         panel.contentView = container
 
-        let input = LauncherInputField(frame: NSRect(x: 20, y: 25, width: 560, height: 30))
+        let input = LauncherInputField(frame: NSRect(x: 20, y: 372, width: 720, height: 30))
         input.placeholderString = "Type a command..."
         input.isBezeled = false
         input.isBordered = false
@@ -85,12 +93,17 @@ final class CommandPaletteController {
             self?.close()
         }
 
+        let listView = RecipeListView(frame: NSRect(x: 20, y: 20, width: 720, height: 340))
+        listView.autoresizingMask = [.width, .height]
+
         container.addSubview(input)
+        container.addSubview(listView)
         panel.makeFirstResponder(input)
 
         GlowEffects.applyAnimatedTriColorGlow(to: container, cornerRadius: 14, style: .subtle)
 
         self.input = input
+        self.recipeListView = listView
         return panel
     }
 }

@@ -187,7 +187,7 @@ Principes:
 
 ## Phase E — Vue Liste dans la Command Palette
 
-- [ ] T25 Créer `RecipeListView` (NSTableView)
+- [x] T25 Créer `RecipeListView` (NSTableView)
       Depends on: T09
       Changes: `Sources/WorkPal/CommandPalette/RecipeListView.swift`
       Benefits: affichage des recipes dans la palette

@@ -98,6 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         let report = recipeStore.loadAll(from: recipesDir)
+        commandPaletteController.setRecipes(recipeStore.allRecipes)
         Log.info("Loaded recipes: \(report.loadedCount)", module: "Recipes")
 
         if report.loadedCount == 0 {
