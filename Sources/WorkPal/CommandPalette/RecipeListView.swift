@@ -1,4 +1,23 @@
 import AppKit
+import Carbon
+
+private final class RecipeTableView: NSTableView {
+    var onEnter: (() -> Void)?
+    var onEscape: (() -> Void)?
+
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == UInt16(kVK_Return) || event.keyCode == UInt16(kVK_ANSI_KeypadEnter) {
+            onEnter?()
+            return
+        }
+        if event.keyCode == UInt16(kVK_Escape) {
+            onEscape?()
+            return
+        }
+        super.keyDown(with: event)
+    }
+}
+
 private final class RecipeGlowRowView: NSTableRowView {
     override func drawSelection(in dirtyRect: NSRect) {
         guard selectionHighlightStyle != .none else { return }
@@ -25,9 +44,11 @@ private final class RecipeGlowRowView: NSTableRowView {
 
 final class RecipeListView: NSView, NSTableViewDataSource, NSTableViewDelegate {
     private let scrollView = NSScrollView(frame: .zero)
-    private let tableView = NSTableView(frame: .zero)
+    private let tableView = RecipeTableView(frame: .zero)
     private let emptyStateLabel = NSTextField(labelWithString: "Oups, je n'ai rien trouve pour l'instant. On va trouver ensemble 💜")
     private var recipes: [Recipe] = []
+    var onActivateSelected: (() -> Void)?
+    var onEscape: (() -> Void)?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -45,6 +66,14 @@ final class RecipeListView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         tableView.focusRingType = .none
         tableView.delegate = self
         tableView.dataSource = self
+        tableView.target = self
+        tableView.doubleAction = #selector(doubleClickedRow)
+        tableView.onEnter = { [weak self] in
+            self?.onActivateSelected?()
+        }
+        tableView.onEscape = { [weak self] in
+            self?.onEscape?()
+        }
 
         scrollView.documentView = tableView
         scrollView.hasVerticalScroller = true
@@ -111,6 +140,11 @@ final class RecipeListView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         let row = tableView.selectedRow
         guard row >= 0, row < recipes.count else { return nil }
         return recipes[row]
+    }
+
+    @objc
+    private func doubleClickedRow() {
+        onActivateSelected?()
     }
 
     func numberOfRows(in tableView: NSTableView) -> Int {

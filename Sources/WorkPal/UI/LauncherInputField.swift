@@ -5,6 +5,7 @@ final class LauncherInputField: NSTextField {
     var onEscape: (() -> Void)?
     var onArrowDown: (() -> Void)?
     var onArrowUp: (() -> Void)?
+    var onEnter: (() -> Void)?
 
     override func doCommand(by selector: Selector) {
         if selector == #selector(NSResponder.cancelOperation(_:)) {
@@ -23,6 +24,10 @@ final class LauncherInputField: NSTextField {
             onArrowUp?()
             return
         }
+        if selector == #selector(NSResponder.insertNewline(_:)) {
+            onEnter?()
+            return
+        }
         super.doCommand(by: selector)
     }
 
@@ -37,6 +42,10 @@ final class LauncherInputField: NSTextField {
         }
         if event.keyCode == UInt16(kVK_UpArrow) {
             onArrowUp?()
+            return
+        }
+        if event.keyCode == UInt16(kVK_Return) || event.keyCode == UInt16(kVK_ANSI_KeypadEnter) {
+            onEnter?()
             return
         }
         super.keyDown(with: event)

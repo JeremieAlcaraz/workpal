@@ -24,6 +24,7 @@ final class CommandPaletteController: NSObject, NSTextFieldDelegate {
     private var filteredRecipes: [Recipe] = []
     private var mode: PaletteMode = .compact
     private var isAnimatingListTransition = false
+    private let recipeRunner = LocalRecipeRunner()
 
     func setup() {
         panel = makePanel()
@@ -121,6 +122,9 @@ final class CommandPaletteController: NSObject, NSTextFieldDelegate {
         input.onArrowUp = { [weak self] in
             self?.moveSelectionFromInput(delta: -1)
         }
+        input.onEnter = { [weak self] in
+            self?.executeSelectedRecipe()
+        }
         input.delegate = self
 
         inputChangeObserver = NotificationCenter.default.addObserver(
@@ -134,6 +138,12 @@ final class CommandPaletteController: NSObject, NSTextFieldDelegate {
         let listView = RecipeListView(frame: .zero)
         listView.autoresizingMask = [.width, .height]
         listView.isHidden = true
+        listView.onActivateSelected = { [weak self] in
+            self?.executeSelectedRecipe()
+        }
+        listView.onEscape = { [weak self] in
+            self?.close()
+        }
 
         container.addSubview(input)
         container.addSubview(listView)
@@ -212,12 +222,10 @@ final class CommandPaletteController: NSObject, NSTextFieldDelegate {
         }
     }
 
-    private func focusRecipeListFromInput() {
-        guard !filteredRecipes.isEmpty else { return }
-        recipeListView?.moveSelection(delta: 1)
-        if let input {
-            panel?.makeFirstResponder(input)
-        }
+    private func executeSelectedRecipe() {
+        guard let recipe = recipeListView?.selectedRecipe() ?? filteredRecipes.first else { return }
+        close()
+        recipeRunner.run(recipe: recipe)
     }
 
     private func applyMode(_ newMode: PaletteMode, animated: Bool) {
@@ -325,6 +333,10 @@ final class CommandPaletteController: NSObject, NSTextFieldDelegate {
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
         if commandSelector == #selector(NSResponder.cancelOperation(_:)) {
             close()
+            return true
+        }
+        if commandSelector == #selector(NSResponder.insertNewline(_:)) {
+            executeSelectedRecipe()
             return true
         }
         if commandSelector == #selector(NSResponder.moveDown(_:))
