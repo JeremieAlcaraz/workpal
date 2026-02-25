@@ -1,0 +1,19 @@
+{
+  "id": "net.trigger-webhook-test",
+  "title": "Trigger Webhook Test",
+  "description": "POST test payload to httpbin",
+  "keywords": ["webhook", "post", "http"],
+  "tags": ["net"],
+  "enabled": true,
+  "steps": [
+    {
+      "run": "local.http",
+      "method": "POST",
+      "url": "https://httpbin.org/post",
+      "headers": { "Content-Type": "application/json" },
+      "json": { "source": "workpal", "type": "test" },
+      "timeout_ms": 5000
+    },
+    { "run": "local.notify", "title": "Webhook", "body": "POST sent" }
+  ]
+}

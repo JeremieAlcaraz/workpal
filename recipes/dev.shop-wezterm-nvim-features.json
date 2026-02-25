@@ -1,0 +1,28 @@
+{
+  "id": "dev.shop-wezterm-nvim-features",
+  "title": "Shop: WezTerm + nvim features",
+  "description": "Open WezTerm in shop and launch nvim on apps/web/src/features",
+  "keywords": ["shop", "wezterm", "nvim", "features", "j12z"],
+  "tags": ["dev", "editor", "terminal"],
+  "enabled": true,
+  "risk": "safe",
+  "steps": [
+    {
+      "run": "local.shell",
+      "cmd": [
+        "wezterm",
+        "start",
+        "--cwd",
+        "~/code/j12zdotcom/shop",
+        "--",
+        "nvim",
+        "apps/web/src/features"
+      ]
+    },
+    {
+      "run": "local.notify",
+      "title": "Shop",
+      "body": "WezTerm launched with nvim on features"
+    }
+  ]
+}

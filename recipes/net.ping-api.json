@@ -1,0 +1,12 @@
+{
+  "id": "net.ping-api",
+  "title": "Ping HTTPBin",
+  "description": "Run a simple HTTP GET to httpbin",
+  "keywords": ["http", "ping", "health"],
+  "tags": ["net"],
+  "enabled": true,
+  "steps": [
+    { "run": "local.http", "method": "GET", "url": "https://httpbin.org/status/200", "timeout_ms": 5000 },
+    { "run": "local.notify", "title": "Ping", "body": "HTTP check completed" }
+  ]
+}

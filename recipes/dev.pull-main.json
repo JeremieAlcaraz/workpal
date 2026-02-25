@@ -1,0 +1,13 @@
+{
+  "id": "dev.pull-main",
+  "title": "Git Pull Main",
+  "description": "Pull latest changes with ff-only",
+  "keywords": ["git", "pull", "main"],
+  "tags": ["dev", "git"],
+  "enabled": true,
+  "risk": "confirm",
+  "steps": [
+    { "run": "local.shell", "cmd": ["git", "pull", "--ff-only"] },
+    { "run": "local.notify", "title": "Git Pull", "body": "Pull finished" }
+  ]
+}

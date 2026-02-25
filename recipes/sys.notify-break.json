@@ -1,0 +1,11 @@
+{
+  "id": "sys.notify-break",
+  "title": "Take a Short Break",
+  "description": "Show a quick break reminder",
+  "keywords": ["break", "notify"],
+  "tags": ["sys"],
+  "enabled": true,
+  "steps": [
+    { "run": "local.notify", "title": "Pause", "body": "Take 5 minutes away from screen" }
+  ]
+}

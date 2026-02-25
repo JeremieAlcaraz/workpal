@@ -62,8 +62,8 @@ Principes:
       Tests: `swift build` + cas invalides de test manuel
       Commit: `feat(recipes): validate recipe integrity before indexing`
 
-- [ ] T08 Introduire fixtures recipes locales (5-8 recipes)
-      Depends on: T06, T07
+- [x] T08 Introduire fixtures recipes locales (5-8 recipes)
+      Depends on: T06
       Changes: `recipes/*.json`, `docs/recipes-examples.md`
       Benefits: dataset réel pour itérer UI et scoring
       Tests: chargement au boot + count attendu

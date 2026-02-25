@@ -1,0 +1,11 @@
+{
+  "id": "apps.open-project-folder",
+  "title": "Open Project Folder",
+  "description": "Open current project folder in Finder",
+  "keywords": ["open", "finder", "project"],
+  "tags": ["apps"],
+  "enabled": true,
+  "steps": [
+    { "run": "local.open", "target": "~/Development/_programmation/tries/2026-02-24-global-palette-macos" }
+  ]
+}

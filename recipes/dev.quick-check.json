@@ -1,0 +1,12 @@
+{
+  "id": "dev.quick-check",
+  "title": "Quick Check",
+  "description": "Run a fast local check",
+  "keywords": ["quick", "check", "build"],
+  "tags": ["dev"],
+  "enabled": true,
+  "steps": [
+    { "run": "local.shell", "cmd": ["swift", "build"] },
+    { "run": "local.notify", "title": "Quick Check", "body": "Build completed" }
+  ]
+}
