@@ -22,6 +22,7 @@ let package = Package(
         .testTarget(
             name: "WorkPalTests",
             dependencies: [
+                "WorkPal",
                 .product(name: "Testing", package: "swift-testing")
             ]
         )

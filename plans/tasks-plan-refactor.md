@@ -54,7 +54,7 @@ Principes:
   Tests: `swift build`, test manuel palette (filtrage + tri)
   Commit: `refactor(palette): delegate filtering and ranking to search engine`
 
-- [ ] T07 Ajouter tests unitaires du ranking search
+- [x] T07 Ajouter tests unitaires du ranking search
   Depends on: T05
   Changes: `Tests/WorkPalTests/RecipeSearchEngineTests.swift`
   Benefits: protège l’ordre des résultats contre les régressions
