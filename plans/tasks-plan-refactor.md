@@ -70,7 +70,7 @@ Principes:
   Tests: `swift build`
   Commit: `feat(engine): define step executor protocol and execution context`
 
-- [ ] T09 Extraire `ShellStepExecutor`
+- [x] T09 Extraire `ShellStepExecutor`
   Depends on: T08
   Changes: `Sources/WorkPal/Engine/ShellStepExecutor.swift`, `Sources/WorkPal/Engine/LocalRecipeRunner.swift`
   Benefits: sépare orchestration et exécution shell
