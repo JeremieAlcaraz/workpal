@@ -114,7 +114,7 @@ Principes:
   Tests: `swift build`
   Commit: `feat(recipes): add recipe validator and validation errors`
 
-- [ ] T15 Intégrer la validation dans `RecipeStore.loadAll`
+- [x] T15 Intégrer la validation dans `RecipeStore.loadAll`
   Depends on: T14
   Changes: `Sources/WorkPal/Recipes/RecipeStore.swift`
   Benefits: fichiers invalides bloqués avant exécution

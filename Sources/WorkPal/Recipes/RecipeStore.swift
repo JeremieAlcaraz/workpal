@@ -8,10 +8,15 @@ struct RecipeStoreLoadReport {
 
 final class RecipeStore {
     private let decoder: RecipeJSONDecoder
+    private let validator: RecipeValidator
     private(set) var recipesByID: [String: Recipe] = [:]
 
-    init(decoder: RecipeJSONDecoder = RecipeJSONDecoder()) {
+    init(
+        decoder: RecipeJSONDecoder = RecipeJSONDecoder(),
+        validator: RecipeValidator = RecipeValidator()
+    ) {
         self.decoder = decoder
+        self.validator = validator
     }
 
     var allRecipes: [Recipe] {
@@ -39,9 +44,10 @@ final class RecipeStore {
         for fileURL in jsonFiles {
             do {
                 let recipe = try decoder.decodeRecipe(fromFile: fileURL)
+                try validator.validate(recipe)
                 recipesByID[recipe.id] = recipe
             } catch {
-                errors.append(error.localizedDescription)
+                errors.append("\(fileURL.lastPathComponent): \(error.localizedDescription)")
             }
         }
 
