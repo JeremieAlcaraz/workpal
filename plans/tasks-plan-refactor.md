@@ -167,7 +167,7 @@ Principes:
   Tests: revue doc manuelle
   Commit: `docs(contrib): add architecture contribution guide`
 
-- [ ] T22 Ajouter checklist PR orientée architecture
+- [x] T22 Ajouter checklist PR orientée architecture
   Depends on: T21
   Changes: `.github/pull_request_template.md` (ou `docs/pr-checklist.md`)
   Benefits: garde-fou de modularité dans le temps
