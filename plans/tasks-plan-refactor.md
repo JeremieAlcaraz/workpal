@@ -144,7 +144,7 @@ Principes:
   Tests: `swift build`, test manuel ouverture/fermeture/exécution palette
   Commit: `refactor(palette): introduce command palette feature boundary`
 
-- [ ] T19 Encapsuler space-hold dans `SpaceLeaderFeature`
+- [x] T19 Encapsuler space-hold dans `SpaceLeaderFeature`
   Depends on: T17
   Changes: `Sources/WorkPal/Input/SpaceLeaderFeature.swift`, `Sources/WorkPal/App/ApplicationCoordinator.swift`
   Benefits: frontière explicite pour input global + which-key
