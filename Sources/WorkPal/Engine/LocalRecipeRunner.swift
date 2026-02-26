@@ -1,12 +1,16 @@
 import Foundation
 
 final class LocalRecipeRunner {
-    private let executors: [any StepExecutor] = [
+    private let executors: [any StepExecutor]
+
+    init(executors: [any StepExecutor] = [
         ShellStepExecutor(),
         HTTPStepExecutor(),
         OpenStepExecutor(),
         NotifyStepExecutor()
-    ]
+    ]) {
+        self.executors = executors
+    }
 
     func run(recipe: Recipe) {
         DispatchQueue.global(qos: .userInitiated).async {
@@ -27,7 +31,7 @@ final class LocalRecipeRunner {
             )
 
             do {
-                try runStep(step, context: context)
+                try executeStep(step, context: context)
                 Log.info("Step \(label) succeeded: \(step.run)", module: "Engine")
             } catch {
                 Log.error("Step \(label) failed (\(step.run)): \(error.localizedDescription)", module: "Engine")
@@ -38,12 +42,16 @@ final class LocalRecipeRunner {
         Log.info("Recipe finished: \(recipe.id)", module: "Engine")
     }
 
-    private func runStep(_ step: RecipeStep, context: ExecutionContext) throws {
+    func executeStep(_ step: RecipeStep, context: ExecutionContext) throws {
         // Resolver keeps step dispatch centralized and extensible.
-        guard let executor = executors.first(where: { $0.canExecute(step: step) }) else {
+        guard let executor = executor(for: step) else {
             throw EngineError.unsupportedStep(step.run)
         }
         try executor.execute(step: step, context: context)
+    }
+
+    func executor(for step: RecipeStep) -> (any StepExecutor)? {
+        executors.first(where: { $0.canExecute(step: step) })
     }
 
 }

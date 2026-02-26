@@ -98,7 +98,7 @@ Principes:
   Tests: `swift build`, test manuel recipe multi-steps
   Commit: `refactor(engine): make local recipe runner an orchestrator`
 
-- [ ] T13 Ajouter tests unitaires engine (dispatch + erreurs)
+- [x] T13 Ajouter tests unitaires engine (dispatch + erreurs)
   Depends on: T12
   Changes: `Tests/WorkPalTests/LocalRecipeRunnerTests.swift`
   Benefits: réduit le risque de régression runtime

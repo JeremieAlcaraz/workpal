@@ -1,0 +1,79 @@
+import Testing
+@testable import WorkPal
+
+@Test
+func runnerSelectsMatchingExecutor() throws {
+    let executor = FakeStepExecutor(supportedRun: "local.fake")
+    let runner = LocalRecipeRunner(executors: [executor])
+    let step = makeStep(run: "local.fake")
+
+    let resolved = runner.executor(for: step)
+
+    #expect(resolved != nil)
+}
+
+@Test
+func runnerExecutesMatchingExecutor() throws {
+    let executor = FakeStepExecutor(supportedRun: "local.fake")
+    let runner = LocalRecipeRunner(executors: [executor])
+    let step = makeStep(run: "local.fake")
+    let context = ExecutionContext(recipeID: "test.recipe", stepIndex: 1, totalSteps: 1)
+
+    try runner.executeStep(step, context: context)
+
+    #expect(executor.executeCallCount == 1)
+}
+
+@Test
+func runnerThrowsForUnsupportedStep() throws {
+    let runner = LocalRecipeRunner(executors: [])
+    let step = makeStep(run: "local.unknown")
+    let context = ExecutionContext(recipeID: "test.recipe", stepIndex: 1, totalSteps: 1)
+
+    do {
+        try runner.executeStep(step, context: context)
+        Issue.record("Expected unsupported step error")
+    } catch let error as EngineError {
+        switch error {
+        case .unsupportedStep(let run):
+            #expect(run == "local.unknown")
+        default:
+            Issue.record("Expected .unsupportedStep, got \(error.localizedDescription)")
+        }
+    } catch {
+        Issue.record("Expected EngineError, got \(error.localizedDescription)")
+    }
+}
+
+private final class FakeStepExecutor: StepExecutor {
+    let supportedRun: String
+    private(set) var executeCallCount = 0
+
+    init(supportedRun: String) {
+        self.supportedRun = supportedRun
+    }
+
+    func canExecute(step: RecipeStep) -> Bool {
+        step.run == supportedRun
+    }
+
+    func execute(step: RecipeStep, context: ExecutionContext) throws {
+        executeCallCount += 1
+    }
+}
+
+private func makeStep(run: String) -> RecipeStep {
+    RecipeStep(
+        run: run,
+        cmd: nil,
+        cwd: nil,
+        timeoutMs: nil,
+        method: nil,
+        url: nil,
+        headers: nil,
+        json: nil,
+        target: nil,
+        title: nil,
+        body: nil
+    )
+}
