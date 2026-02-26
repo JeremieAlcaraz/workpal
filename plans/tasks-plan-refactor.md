@@ -63,7 +63,7 @@ Principes:
 
 ## Phase C — Découpler le moteur d’exécution
 
-- [ ] T08 Définir `StepExecutor` et `ExecutionContext`
+- [x] T08 Définir `StepExecutor` et `ExecutionContext`
   Depends on: T03
   Changes: `Sources/WorkPal/Engine/StepExecutor.swift`, `Sources/WorkPal/Engine/ExecutionContext.swift`
   Benefits: architecture engine extensible et lisible
