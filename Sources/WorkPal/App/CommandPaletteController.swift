@@ -47,6 +47,8 @@ final class CommandPaletteController: NSObject, NSTextFieldDelegate {
     }
 
     func close() {
+        input?.stringValue = ""
+        applyFilter(with: "")
         panel?.orderOut(nil)
     }
 
