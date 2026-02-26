@@ -84,7 +84,7 @@ Principes:
   Tests: `swift build`
   Commit: `refactor(engine): extract http step executor`
 
-- [ ] T11 Extraire `OpenStepExecutor` et `NotifyStepExecutor`
+- [x] T11 Extraire `OpenStepExecutor` et `NotifyStepExecutor`
   Depends on: T08
   Changes: `Sources/WorkPal/Engine/OpenStepExecutor.swift`, `Sources/WorkPal/Engine/NotifyStepExecutor.swift`, `Sources/WorkPal/Engine/LocalRecipeRunner.swift`
   Benefits: primitives moteur pleinement modulaires

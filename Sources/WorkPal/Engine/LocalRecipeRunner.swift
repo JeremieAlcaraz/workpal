@@ -1,9 +1,10 @@
-import AppKit
 import Foundation
 
 final class LocalRecipeRunner {
     private let shellExecutor = ShellStepExecutor()
     private let httpExecutor = HTTPStepExecutor()
+    private let openExecutor = OpenStepExecutor()
+    private let notifyExecutor = NotifyStepExecutor()
 
     func run(recipe: Recipe) {
         DispatchQueue.global(qos: .userInitiated).async {
@@ -43,9 +44,15 @@ final class LocalRecipeRunner {
             }
             try shellExecutor.execute(step: step, context: context)
         case "local.open":
-            try runOpen(step)
+            guard openExecutor.canExecute(step: step) else {
+                throw EngineError.unsupportedStep(step.run)
+            }
+            try openExecutor.execute(step: step, context: context)
         case "local.notify":
-            try runNotify(step)
+            guard notifyExecutor.canExecute(step: step) else {
+                throw EngineError.unsupportedStep(step.run)
+            }
+            try notifyExecutor.execute(step: step, context: context)
         case "local.http":
             guard httpExecutor.canExecute(step: step) else {
                 throw EngineError.unsupportedStep(step.run)
@@ -56,41 +63,4 @@ final class LocalRecipeRunner {
         }
     }
 
-    private func runOpen(_ step: RecipeStep) throws {
-        guard let target = step.target, !target.isEmpty else {
-            throw EngineError.invalidStep("local.open requires `target`")
-        }
-
-        if let url = URL(string: target), let scheme = url.scheme, !scheme.isEmpty {
-            NSWorkspace.shared.open(url)
-            return
-        }
-
-        let fileURL = URL(fileURLWithPath: target)
-        guard NSWorkspace.shared.open(fileURL) else {
-            throw EngineError.openFailed(target)
-        }
-    }
-
-    private func runNotify(_ step: RecipeStep) throws {
-        let title = step.title ?? "WorkPal"
-        let body = step.body ?? ""
-
-        let script = "display notification \"\(escapedAppleScript(body))\" with title \"\(escapedAppleScript(title))\""
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        process.arguments = ["-e", script]
-        try process.run()
-        process.waitUntilExit()
-
-        guard process.terminationStatus == 0 else {
-            throw EngineError.notifyFailed(Int(process.terminationStatus))
-        }
-    }
-
-    private func escapedAppleScript(_ text: String) -> String {
-        text
-            .replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
-    }
 }
