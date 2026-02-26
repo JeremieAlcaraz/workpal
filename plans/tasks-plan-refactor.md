@@ -130,7 +130,7 @@ Principes:
 
 ## Phase E — Composition root et frontières de features
 
-- [ ] T17 Introduire `ApplicationCoordinator` (composition root)
+- [x] T17 Introduire `ApplicationCoordinator` (composition root)
   Depends on: T06, T12, T15
   Changes: `Sources/WorkPal/App/ApplicationCoordinator.swift`, `Sources/WorkPal/App/AppDelegate.swift`
   Benefits: `AppDelegate` recentré sur lifecycle macOS
