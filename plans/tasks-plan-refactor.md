@@ -137,7 +137,7 @@ Principes:
   Tests: `swift build`
   Commit: `refactor(app): add application coordinator and slim app delegate`
 
-- [ ] T18 Encapsuler la palette dans `CommandPaletteFeature`
+- [x] T18 Encapsuler la palette dans `CommandPaletteFeature`
   Depends on: T17
   Changes: `Sources/WorkPal/CommandPalette/CommandPaletteFeature.swift`, `Sources/WorkPal/App/ApplicationCoordinator.swift`
   Benefits: frontière explicite pour la feature principale

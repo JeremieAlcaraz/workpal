@@ -3,7 +3,7 @@ import AppKit
 final class ApplicationCoordinator {
     private let settings = AppSettings()
     private let hotKeyManager: GlobalHotKeyManager
-    private let commandPaletteController = CommandPaletteController()
+    private let commandPaletteFeature = CommandPaletteFeature()
     private let spaceLauncherController: SpaceLauncherController
     private let recipeStore = RecipeStore()
     private var appPaths: AppPaths?
@@ -32,7 +32,7 @@ final class ApplicationCoordinator {
     func start() {
         setupAppPaths()
         setupRecipeStore()
-        commandPaletteController.setup()
+        commandPaletteFeature.setup()
         spaceLauncherController.setup()
         setupHotKey()
         setupSpaceHoldMode()
@@ -47,7 +47,7 @@ final class ApplicationCoordinator {
 
     private func setupHotKey() {
         hotKeyManager.onHotKeyPressed = { [weak self] in
-            self?.commandPaletteController.toggle()
+            self?.commandPaletteFeature.toggle()
         }
         hotKeyManager.register()
     }
@@ -70,8 +70,8 @@ final class ApplicationCoordinator {
     private func setupSpaceHoldMode() {
         spaceHoldController.onHoldActivated = { [weak self] in
             guard let self else { return }
-            if self.commandPaletteController.isVisible {
-                self.commandPaletteController.close()
+            if self.commandPaletteFeature.isVisible {
+                self.commandPaletteFeature.close()
             }
             self.spaceLauncherController.activate()
         }
@@ -103,7 +103,7 @@ final class ApplicationCoordinator {
         }
 
         let report = recipeStore.loadAll(from: recipesDir)
-        commandPaletteController.setRecipes(recipeStore.allRecipes)
+        commandPaletteFeature.setRecipes(recipeStore.allRecipes)
         Log.info("Loaded recipes: \(report.loadedCount)", module: "Recipes")
 
         if report.loadedCount == 0 {
