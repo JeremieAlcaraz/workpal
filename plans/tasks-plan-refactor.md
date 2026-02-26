@@ -151,7 +151,7 @@ Principes:
   Tests: `swift build`, test manuel hold/release space
   Commit: `refactor(input): introduce space leader feature boundary`
 
-- [ ] T20 Supprimer les placeholders `*Module.swift` inutiles
+- [x] T20 Supprimer les placeholders `*Module.swift` inutiles
   Depends on: T18, T19
   Changes: `Sources/WorkPal/CommandPalette/CommandPaletteModule.swift`, `Sources/WorkPal/Engine/EngineModule.swift`, `Sources/WorkPal/Recipes/RecipesModule.swift`, `Sources/WorkPal/Search/SearchModule.swift`
   Benefits: réduction du bruit structurel
