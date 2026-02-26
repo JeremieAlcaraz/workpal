@@ -91,7 +91,7 @@ Principes:
   Tests: `swift build`
   Commit: `refactor(engine): extract open and notify step executors`
 
-- [ ] T12 Transformer `LocalRecipeRunner` en orchestrateur pur
+- [x] T12 Transformer `LocalRecipeRunner` en orchestrateur pur
   Depends on: T09, T10, T11
   Changes: `Sources/WorkPal/Engine/LocalRecipeRunner.swift`
   Benefits: logique d’enchaînement claire, maintenance simplifiée

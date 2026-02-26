@@ -1,10 +1,12 @@
 import Foundation
 
 final class LocalRecipeRunner {
-    private let shellExecutor = ShellStepExecutor()
-    private let httpExecutor = HTTPStepExecutor()
-    private let openExecutor = OpenStepExecutor()
-    private let notifyExecutor = NotifyStepExecutor()
+    private let executors: [any StepExecutor] = [
+        ShellStepExecutor(),
+        HTTPStepExecutor(),
+        OpenStepExecutor(),
+        NotifyStepExecutor()
+    ]
 
     func run(recipe: Recipe) {
         DispatchQueue.global(qos: .userInitiated).async {
@@ -37,30 +39,11 @@ final class LocalRecipeRunner {
     }
 
     private func runStep(_ step: RecipeStep, context: ExecutionContext) throws {
-        switch step.run {
-        case "local.shell":
-            guard shellExecutor.canExecute(step: step) else {
-                throw EngineError.unsupportedStep(step.run)
-            }
-            try shellExecutor.execute(step: step, context: context)
-        case "local.open":
-            guard openExecutor.canExecute(step: step) else {
-                throw EngineError.unsupportedStep(step.run)
-            }
-            try openExecutor.execute(step: step, context: context)
-        case "local.notify":
-            guard notifyExecutor.canExecute(step: step) else {
-                throw EngineError.unsupportedStep(step.run)
-            }
-            try notifyExecutor.execute(step: step, context: context)
-        case "local.http":
-            guard httpExecutor.canExecute(step: step) else {
-                throw EngineError.unsupportedStep(step.run)
-            }
-            try httpExecutor.execute(step: step, context: context)
-        default:
+        // Resolver keeps step dispatch centralized and extensible.
+        guard let executor = executors.first(where: { $0.canExecute(step: step) }) else {
             throw EngineError.unsupportedStep(step.run)
         }
+        try executor.execute(step: step, context: context)
     }
 
 }
