@@ -77,7 +77,7 @@ Principes:
   Tests: `swift build`
   Commit: `refactor(engine): extract shell step executor`
 
-- [ ] T10 Extraire `HTTPStepExecutor`
+- [x] T10 Extraire `HTTPStepExecutor`
   Depends on: T08
   Changes: `Sources/WorkPal/Engine/HTTPStepExecutor.swift`, `Sources/WorkPal/Engine/LocalRecipeRunner.swift`
   Benefits: isolation HTTP et meilleure testabilité
