@@ -48,9 +48,6 @@ final class CommandPaletteController: NSObject, NSTextFieldDelegate {
 
     func close() {
         panel?.orderOut(nil)
-        DispatchQueue.main.async {
-            NSApp.hide(nil)
-        }
     }
 
     var isVisible: Bool {
@@ -59,9 +56,9 @@ final class CommandPaletteController: NSObject, NSTextFieldDelegate {
 
     private func open() {
         guard let panel else { return }
-        NSApp.activate(ignoringOtherApps: true)
-        panel.center()
-        panel.orderFrontRegardless()
+        if !NSApp.isActive {
+            NSApp.activate(ignoringOtherApps: true)
+        }
         panel.makeKeyAndOrderFront(nil)
         if let input {
             panel.makeFirstResponder(input)

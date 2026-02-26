@@ -45,9 +45,6 @@ final class SpaceLauncherController {
         activatedAt = nil
         session.reset()
         panel?.orderOut(nil)
-        DispatchQueue.main.async {
-            NSApp.hide(nil)
-        }
     }
 
     var active: Bool { isActive }
