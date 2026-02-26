@@ -25,6 +25,7 @@ final class CommandPaletteController: NSObject, NSTextFieldDelegate {
     private var mode: PaletteMode = .compact
     private var isAnimatingListTransition = false
     private let recipeRunner = LocalRecipeRunner()
+    private let searchEngine = RecipeSearchEngine()
 
     func setup() {
         panel = makePanel()
@@ -173,44 +174,12 @@ final class CommandPaletteController: NSObject, NSTextFieldDelegate {
             return
         }
 
-        filteredRecipes = searchRecipes(query: query)
+        let results = searchEngine.search(query: query, in: recipes)
+        filteredRecipes = results.map(\.recipe)
         recipeListView?.update(recipes: filteredRecipes)
         recipeListView?.selectFirstRow()
         // Keep typing/navigation immediate; avoid perceived lag from list transition animation.
         applyMode(.expanded, animated: false)
-    }
-
-    private func searchRecipes(query: String) -> [Recipe] {
-        let q = query.lowercased()
-        let scored = recipes.compactMap { recipe -> (Recipe, Int)? in
-            var score = 0
-            let title = recipe.title.lowercased()
-            let id = recipe.id.lowercased()
-            let keywords = recipe.keywords.map { $0.lowercased() }
-            let tags = recipe.tags.map { $0.lowercased() }
-
-            if title == q { score += 600 }
-            if id == q { score += 550 }
-            if title.hasPrefix(q) { score += 400 }
-            if id.hasPrefix(q) { score += 320 }
-            if title.contains(q) { score += 220 }
-            if id.contains(q) { score += 180 }
-            if keywords.contains(where: { $0 == q }) { score += 200 }
-            if tags.contains(where: { $0 == q }) { score += 140 }
-            if keywords.contains(where: { $0.contains(q) }) { score += 120 }
-            if tags.contains(where: { $0.contains(q) }) { score += 90 }
-
-            return score > 0 ? (recipe, score) : nil
-        }
-
-        return scored
-            .sorted {
-                if $0.1 == $1.1 {
-                    return $0.0.title.localizedCaseInsensitiveCompare($1.0.title) == .orderedAscending
-                }
-                return $0.1 > $1.1
-            }
-            .map { $0.0 }
     }
 
     private func moveSelectionFromInput(delta: Int) {

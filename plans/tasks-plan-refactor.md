@@ -47,7 +47,7 @@ Principes:
   Tests: `swift build`
   Commit: `feat(search): implement baseline recipe search engine`
 
-- [ ] T06 Brancher `CommandPaletteController` sur `RecipeSearchEngine`
+- [x] T06 Brancher `CommandPaletteController` sur `RecipeSearchEngine`
   Depends on: T05
   Changes: `Sources/WorkPal/App/CommandPaletteController.swift`
   Benefits: controller allégé, séparation UI vs domaine search
