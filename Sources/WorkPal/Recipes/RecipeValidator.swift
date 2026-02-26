@@ -1,0 +1,66 @@
+import Foundation
+
+enum RecipeValidationError: LocalizedError {
+    case missingID
+    case missingTitle
+    case emptySteps
+    case unknownRun(stepIndex: Int, run: String)
+    case invalidStepPayload(stepIndex: Int, reason: String)
+
+    var errorDescription: String? {
+        switch self {
+        case .missingID:
+            return "recipe.missing_id: recipe `id` must be non-empty"
+        case .missingTitle:
+            return "recipe.missing_title: recipe `title` must be non-empty"
+        case .emptySteps:
+            return "recipe.empty_steps: recipe must contain at least one step"
+        case .unknownRun(let stepIndex, let run):
+            return "step.unknown_run: step #\(stepIndex) uses unsupported run `\(run)`"
+        case .invalidStepPayload(let stepIndex, let reason):
+            return "step.invalid_payload: step #\(stepIndex) \(reason)"
+        }
+    }
+}
+
+struct RecipeValidator {
+    func validate(_ recipe: Recipe) throws {
+        if recipe.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            throw RecipeValidationError.missingID
+        }
+        if recipe.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            throw RecipeValidationError.missingTitle
+        }
+        if recipe.steps.isEmpty {
+            throw RecipeValidationError.emptySteps
+        }
+
+        for (index, step) in recipe.steps.enumerated() {
+            try validate(step: step, index: index + 1)
+        }
+    }
+
+    // Validates minimal payload requirements for each supported step type.
+    private func validate(step: RecipeStep, index: Int) throws {
+        switch step.run {
+        case "local.shell":
+            guard let cmd = step.cmd, !cmd.isEmpty else {
+                throw RecipeValidationError.invalidStepPayload(stepIndex: index, reason: "requires non-empty `cmd`")
+            }
+        case "local.http":
+            guard let rawURL = step.url, URL(string: rawURL) != nil else {
+                throw RecipeValidationError.invalidStepPayload(stepIndex: index, reason: "requires valid `url`")
+            }
+        case "local.open":
+            guard let target = step.target, !target.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw RecipeValidationError.invalidStepPayload(stepIndex: index, reason: "requires non-empty `target`")
+            }
+        case "local.notify":
+            guard let title = step.title, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw RecipeValidationError.invalidStepPayload(stepIndex: index, reason: "requires non-empty `title`")
+            }
+        default:
+            throw RecipeValidationError.unknownRun(stepIndex: index, run: step.run)
+        }
+    }
+}

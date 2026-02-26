@@ -107,7 +107,7 @@ Principes:
 
 ## Phase D — Validation recipes et fiabilité au chargement
 
-- [ ] T14 Introduire `RecipeValidator` + erreurs métier
+- [x] T14 Introduire `RecipeValidator` + erreurs métier
   Depends on: T03
   Changes: `Sources/WorkPal/Recipes/RecipeValidator.swift`
   Benefits: erreurs explicites en amont, robustesse de l’ingestion
