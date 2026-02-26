@@ -121,7 +121,7 @@ Principes:
   Tests: `swift build`, test manuel avec fixture invalide
   Commit: `refactor(recipes): validate recipes during store loading`
 
-- [ ] T16 Ajouter tests unitaires store + validator
+- [x] T16 Ajouter tests unitaires store + validator
   Depends on: T15
   Changes: `Tests/WorkPalTests/RecipeValidatorTests.swift`, `Tests/WorkPalTests/RecipeStoreTests.swift`
   Benefits: contrat recipes protégé automatiquement
