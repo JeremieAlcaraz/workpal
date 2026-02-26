@@ -160,7 +160,7 @@ Principes:
 
 ## Phase F — Finalisation DX et documentation
 
-- [ ] T21 Ajouter un guide de contribution architecture
+- [x] T21 Ajouter un guide de contribution architecture
   Depends on: T20
   Changes: `docs/architecture-contributing.md`
   Benefits: facilite l’évolution du projet pour toi et futurs contributeurs
