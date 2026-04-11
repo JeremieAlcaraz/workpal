@@ -168,7 +168,7 @@ final class CommandPaletteController: NSObject, NSTextFieldDelegate {
 
         if query.isEmpty {
             filteredRecipes = []
-            recipeListView?.update(recipes: [])
+            recipeListView?.update(recipes: [], hideEmptyState: true)
             applyMode(.compact, animated: true)
             return
         }
@@ -200,6 +200,13 @@ final class CommandPaletteController: NSObject, NSTextFieldDelegate {
         guard let panel, let container, let input, let listView = recipeListView else { return }
         let modeChanged = mode != newMode
         mode = newMode
+
+        // When collapsing to compact, hide the list immediately to prevent
+        // stale content flashing during the panel resize.
+        if newMode == .compact && modeChanged {
+            listView.alphaValue = 0
+            listView.isHidden = true
+        }
 
         let targetWidth = (newMode == .compact) ? compactWidth : expandedWidth
         let targetHeight = (newMode == .compact) ? compactHeight : expandedHeight
@@ -243,7 +250,8 @@ final class CommandPaletteController: NSObject, NSTextFieldDelegate {
             }
         } else {
             if modeChanged && animated {
-                animateListOut(listView)
+                // List already hidden above; just reset frame
+                listView.frame = NSRect.zero
             } else {
                 listView.alphaValue = 0
                 listView.isHidden = true

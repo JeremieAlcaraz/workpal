@@ -101,7 +101,7 @@ final class RecipeListView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func update(recipes: [Recipe]) {
+    func update(recipes: [Recipe], hideEmptyState: Bool = false) {
         self.recipes = recipes
         tableView.reloadData()
         if !recipes.isEmpty {
@@ -110,7 +110,7 @@ final class RecipeListView: NSView, NSTableViewDataSource, NSTableViewDelegate {
             scrollView.isHidden = false
         } else {
             tableView.deselectAll(nil)
-            emptyStateLabel.isHidden = false
+            emptyStateLabel.isHidden = hideEmptyState
             scrollView.isHidden = true
         }
     }
