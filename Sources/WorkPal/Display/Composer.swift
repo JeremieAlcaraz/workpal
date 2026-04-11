@@ -72,8 +72,8 @@ enum ComposerFactory {
     static func search(
         initialMode: ViewMode = .list,
         content: [any DisplayContent] = []
-    ) -> DisplayComposer {
-        let layout = SearchLayout()
+    ) -> DefaultDisplayComposer {
+        let layout = SearchLayoutView()
         let composer = DefaultDisplayComposer(layout: layout, initialMode: initialMode)
         if !content.isEmpty {
             composer.pushContent(content)
