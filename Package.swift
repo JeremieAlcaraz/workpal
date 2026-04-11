@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "WorkPal",
     platforms: [
-        .macOS(.v14) // ou ta version macOS
+        .macOS(.v14)
     ],
     products: [
         .executable(
@@ -12,19 +12,9 @@ let package = Package(
             targets: ["WorkPal"]
         )
     ],
-    dependencies: [
-        .package(url: "https://github.com/apple/swift-testing.git", exact: "6.2.3")
-    ],
     targets: [
         .executableTarget(
             name: "WorkPal"
-        ),
-        .testTarget(
-            name: "WorkPalTests",
-            dependencies: [
-                "WorkPal",
-                .product(name: "Testing", package: "swift-testing")
-            ]
         )
     ]
 )
