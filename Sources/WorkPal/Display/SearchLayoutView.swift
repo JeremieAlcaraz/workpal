@@ -1,4 +1,5 @@
 import AppKit
+import ObjectiveC
 
 /// Concrete SEARCH layout implementation with real AppKit views.
 ///
@@ -10,7 +11,6 @@ import AppKit
 /// │ Sources  │ (filled by view)          │
 /// │ Filters  │                          │
 /// └──────────┴──────────────────────────┘
-///
 final class SearchLayoutView: NSObject, LayoutProtocol {
     typealias ContentView = NSView
 
@@ -201,6 +201,11 @@ final class SearchLayoutView: NSObject, LayoutProtocol {
     func focusSearch() {
         headerView.window?.makeFirstResponder(searchField)
     }
+
+    /// Adds view mode buttons to the navigation panel.
+    func addViewModeButtons(to composer: DefaultDisplayComposer) {
+        navigationPanel.addViewModeButtons(to: composer)
+    }
 }
 
 // MARK: - NSTextFieldDelegate
@@ -212,10 +217,16 @@ extension SearchLayoutView: NSTextFieldDelegate {
     }
 }
 
-// MARK: - Navigation Panel View
+// MARK: - NavigationPanelView
 
 /// Navigation panel for sources and filters.
 final class NavigationPanelView: NSView {
+    // MARK: - Associated Keys for button callbacks
+
+    private struct AssociatedKeys {
+        static var composer = "composer"
+    }
+
     // MARK: - Callbacks
 
     var onSourceSelected: ((String) -> Void)?
@@ -318,6 +329,33 @@ final class NavigationPanelView: NSView {
         }
     }
 
+    /// Adds view mode buttons (LIST, GALLERY, TABLE).
+    func addViewModeButtons(to composer: DefaultDisplayComposer) {
+        // Add view modes section header
+        let header = createSectionHeader("View")
+        contentView.addArrangedSubview(header)
+
+        // Create view mode buttons
+        let viewModes: [(String, ViewMode)] = [
+            ("LIST", .list),
+            ("GALLERY", .gallery),
+            ("TABLE", .table)
+        ]
+
+        for (title, mode) in viewModes {
+            let button = NSButton(title: title, target: self, action: #selector(viewModeButtonClicked(_:)))
+            button.bezelStyle = .recessed
+            button.translatesAutoresizingMaskIntoConstraints = false
+            button.widthAnchor.constraint(equalToConstant: 160).isActive = true
+            button.tag = viewModes.firstIndex(where: { $0.0 == title }) ?? 0
+
+            // Store composer reference for callback
+            objc_setAssociatedObject(button, &AssociatedKeys.composer, composer, .OBJC_ASSOCIATION_RETAIN)
+
+            contentView.addArrangedSubview(button)
+        }
+    }
+
     // MARK: - Private
 
     private func createSectionHeader(_ title: String) -> NSTextField {
@@ -335,5 +373,15 @@ final class NavigationPanelView: NSView {
         let filter = sender.title
         let enabled = sender.state == .on
         onFilterToggled?(filter, enabled)
+    }
+
+    @objc private func viewModeButtonClicked(_ sender: NSButton) {
+        let modes: [ViewMode] = [.list, .gallery, .table]
+        let index = sender.tag
+        guard index >= 0 && index < modes.count else { return }
+        let mode = modes[index]
+        if let composer = objc_getAssociatedObject(sender, &AssociatedKeys.composer) as? DefaultDisplayComposer {
+            composer.switchView(to: mode)
+        }
     }
 }

@@ -61,6 +61,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
         panel = makePanel()
 
         if let layout = composer.layout as? SearchLayoutView {
+            // Navigation panel callbacks
             layout.onSearchTextChanged = { [weak self] query in
                 self?.applyFilter(query: query)
             }
@@ -78,9 +79,42 @@ final class DisplayBasedCommandPaletteController: NSObject {
                     }
                 }
             }
+            // Add view mode buttons to navigation panel
+            layout.addViewModeButtons(to: composer)
         }
 
+        // Load sample recipes for showcase mode
+        loadSampleRecipes()
+
         applyMode(.collapsed, animated: false)
+    }
+
+    private func loadSampleRecipes() {
+        let samples = [
+            createRecipe(id: "1", title: "Display Showcase", desc: "Open display system showcase", tags: ["display"], risk: .safe),
+            createRecipe(id: "2", title: "List View", desc: "Switch to list view", tags: ["view"], risk: .safe),
+            createRecipe(id: "3", title: "Gallery View", desc: "Switch to gallery view", tags: ["view"], risk: .safe),
+            createRecipe(id: "4", title: "Table View", desc: "Switch to table view", tags: ["view"], risk: .safe),
+        ]
+        adapter.loadRecipes(samples)
+        if let layout = composer.layout as? SearchLayoutView {
+            layout.setSources(["All", "Display", "View"])
+            layout.setFilters(["Safe Only"])
+        }
+    }
+
+    private func createRecipe(id: String, title: String, desc: String, tags: [String], risk: RecipeRisk) -> Recipe {
+        Recipe(
+            id: "demo.\(id)",
+            title: title,
+            description: desc,
+            keywords: tags,
+            tags: tags,
+            enabled: true,
+            risk: risk,
+            inputs: [],
+            steps: [RecipeStep(run: "local.notify", cmd: nil, cwd: nil, timeoutMs: nil, method: nil, url: nil, headers: nil, json: nil, target: nil, title: title, body: desc)]
+        )
     }
 
     func setRecipes(_ recipes: [Recipe]) {
