@@ -7,12 +7,23 @@ final class SpaceLeaderFeature {
     private lazy var spaceHoldController = SpaceHoldController(
         holdDuration: settings.holdSpaceDuration,
         disableAfterTypingWindow: settings.disableAfterTypingWindow,
+        enableDoubleRightShift: settings.paletteTriggerMode == .doubleRightShift,
+        doubleTapWindow: settings.doubleTapWindow,
         excludedAppMatchers: settings.spaceHoldExcludedAppMatchers,
         enableDebugLogs: settings.enableSpaceHoldDebugLogs
     )
 
+    // Diagnostic: verify init values at construction time
+    private var didLogInit = false
+    private func logInitOnce() {
+        guard !didLogInit else { return }
+        didLogInit = true
+        Log.info("SpaceHoldController init: enableDoubleRightShift=\(settings.paletteTriggerMode == .doubleRightShift) doubleTapWindow=\(settings.doubleTapWindow)", module: "Input")
+    }
+
     private var keyboardTap: GlobalKeyboardEventTap?
     private var onHoldActivated: (() -> Void)?
+    private var onPaletteTriggerRequested: (() -> Void)?
 
     init(
         settings: AppSettings,
@@ -22,9 +33,11 @@ final class SpaceLeaderFeature {
         self.spaceLauncherController = spaceLauncherController
     }
 
-    func setup(onHoldActivated: @escaping () -> Void) {
+    func setup(onHoldActivated: @escaping () -> Void, onPaletteTriggerRequested: (() -> Void)? = nil) {
         self.onHoldActivated = onHoldActivated
+        self.onPaletteTriggerRequested = onPaletteTriggerRequested
 
+        logInitOnce()
         spaceLauncherController.setup()
         setupSpaceHoldMode()
     }
@@ -46,6 +59,10 @@ final class SpaceLeaderFeature {
             }
         }
 
+        spaceHoldController.onDoubleRightShift = { [weak self] in
+            self?.onPaletteTriggerRequested?()
+        }
+
         keyboardTap = GlobalKeyboardEventTap { [weak self] type, event in
             guard let self else { return Unmanaged.passUnretained(event) }
             return self.spaceHoldController.handleEvent(type: type, event: event)
@@ -53,6 +70,7 @@ final class SpaceLeaderFeature {
 
         if keyboardTap?.start() == true {
             Log.info("Keyboard event tap enabled for Space hold mode", module: "Input")
+            Log.info("Palette trigger mode: \(settings.paletteTriggerMode.rawValue), doubleTapWindow=\(Int(settings.doubleTapWindow * 1000))ms", module: "Input")
             let excluded = settings.spaceHoldExcludedAppMatchers.sorted().joined(separator: ", ")
             Log.info("Space hold bypass for apps: \(excluded)", module: "Input")
         } else {

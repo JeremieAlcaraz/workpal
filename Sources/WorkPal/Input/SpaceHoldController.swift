@@ -5,9 +5,12 @@ final class SpaceHoldController {
     var onHoldActivated: (() -> Void)?
     var onHoldReleased: (() -> Void)?
     var onQuickTap: (() -> Void)?
+    var onDoubleRightShift: (() -> Void)?
 
     private let holdDuration: TimeInterval
     private let disableAfterTypingWindow: TimeInterval
+    private let enableDoubleRightShift: Bool
+    private let doubleTapWindow: TimeInterval
     private let excludedAppMatchers: Set<String>
     private let normalizedExcludedAppMatchers: Set<String>
     private let enableDebugLogs: Bool
@@ -19,25 +22,34 @@ final class SpaceHoldController {
     private var isPostingSyntheticSpace = false
     private var spacePressToken: UInt64 = 0
     private var lastTypingAt: TimeInterval = 0
+    private var lastRightShiftTapAt: TimeInterval = 0
 
     init(
         holdDuration: TimeInterval,
         disableAfterTypingWindow: TimeInterval,
+        enableDoubleRightShift: Bool,
+        doubleTapWindow: TimeInterval,
         excludedAppMatchers: Set<String> = [],
         enableDebugLogs: Bool = false
     ) {
         self.holdDuration = holdDuration
         self.disableAfterTypingWindow = disableAfterTypingWindow
+        self.enableDoubleRightShift = enableDoubleRightShift
+        self.doubleTapWindow = doubleTapWindow
         self.excludedAppMatchers = Set(excludedAppMatchers.map { $0.lowercased().trimmingCharacters(in: .whitespacesAndNewlines) })
         self.normalizedExcludedAppMatchers = Set(self.excludedAppMatchers.map(Self.normalizedMatcher))
         self.enableDebugLogs = enableDebugLogs
     }
 
     func handleEvent(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
-        guard type == .keyDown || type == .keyUp else {
+        // ---------------------------------------------------------------
+        // 1) Filter: only keyboard events
+        // ---------------------------------------------------------------
+        guard type == .keyDown || type == .keyUp || type == .flagsChanged else {
             return Unmanaged.passUnretained(event)
         }
 
+        // Ignore our own synthetic events
         if event.getIntegerValueField(.eventSourceUserData) == syntheticEventMarker {
             return Unmanaged.passUnretained(event)
         }
@@ -47,13 +59,45 @@ final class SpaceHoldController {
         }
 
         let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
-        let isSpace = keyCode == Int64(kVK_Space)
-        let hasModifiers = event.flags.intersection([.maskCommand, .maskAlternate, .maskControl, .maskShift, .maskSecondaryFn]).isEmpty == false
         let now = ProcessInfo.processInfo.systemUptime
 
-        if !isSpace && type == .keyDown {
+        // ---------------------------------------------------------------
+        // 2) Right-shift double-tap detection (flagsChanged OR keyDown)
+        //    Shift keys arrive as flagsChanged on macOS, with keyCode set.
+        // ---------------------------------------------------------------
+        if enableDoubleRightShift && keyCode == Int64(kVK_RightShift) {
+            if type == .flagsChanged {
+                // flagsChanged fires both press and release — detect press only
+                let shiftDown = event.flags.contains(.maskShift)
+                Log.info("[DIAG] flagsChanged keyCode=60 (RightShift) shiftDown=\(shiftDown)", module: "Input")
+                if shiftDown {
+                    checkRightShiftDoubleTap(now: now)
+                }
+                return Unmanaged.passUnretained(event)
+            }
+            if type == .keyDown {
+                // Some keyboard layouts/configs may send keyDown instead
+                guard event.getIntegerValueField(.keyboardEventAutorepeat) == 0 else {
+                    return Unmanaged.passUnretained(event)
+                }
+                Log.info("[DIAG] keyDown keyCode=60 (RightShift)", module: "Input")
+                checkRightShiftDoubleTap(now: now)
+                return Unmanaged.passUnretained(event)
+            }
+        }
+
+        // ---------------------------------------------------------------
+        // 3) Track typing for cooldown (non-modifier, non-space keyDowns)
+        // ---------------------------------------------------------------
+        if type == .keyDown, !isModifierKey(keyCode), keyCode != Int64(kVK_Space) {
             lastTypingAt = now
         }
+
+        // ---------------------------------------------------------------
+        // 4) Space hold detection (existing logic)
+        // ---------------------------------------------------------------
+        let isSpace = keyCode == Int64(kVK_Space)
+        let hasModifiers = event.flags.intersection([.maskCommand, .maskAlternate, .maskControl, .maskShift, .maskSecondaryFn]).isEmpty == false
 
         guard isSpace, !hasModifiers else {
             return Unmanaged.passUnretained(event)
@@ -77,6 +121,23 @@ final class SpaceHoldController {
         spaceHoldTimer?.invalidate()
         spaceHoldTimer = nil
     }
+
+    // MARK: - Right-shift double-tap
+
+    private func checkRightShiftDoubleTap(now: TimeInterval) {
+        let gap = now - lastRightShiftTapAt
+        Log.info("[DIAG] checkDoubleTap gap=\(String(format: "%.4f", gap))s window=\(String(format: "%.4f", doubleTapWindow))s triggered=\(gap <= doubleTapWindow && lastRightShiftTapAt > 0)", module: "Input")
+
+        if lastRightShiftTapAt > 0 && gap <= doubleTapWindow {
+            lastRightShiftTapAt = 0
+            Log.info("✅ Double right-shift detected -> toggling palette", module: "Input")
+            onDoubleRightShift?()
+        } else {
+            lastRightShiftTapAt = now
+        }
+    }
+
+    // MARK: - Space hold
 
     private func onSpaceDown(now: TimeInterval, event: CGEvent) -> Unmanaged<CGEvent>? {
         if disableAfterTypingWindow > 0, now - lastTypingAt < disableAfterTypingWindow {
@@ -132,6 +193,21 @@ final class SpaceHoldController {
         down?.post(tap: .cgAnnotatedSessionEventTap)
         up?.post(tap: .cgAnnotatedSessionEventTap)
         isPostingSyntheticSpace = false
+    }
+
+    // MARK: - Helpers
+
+    private func isModifierKey(_ keyCode: Int64) -> Bool {
+        keyCode == Int64(kVK_Shift)
+        || keyCode == Int64(kVK_RightShift)
+        || keyCode == Int64(kVK_Control)
+        || keyCode == Int64(kVK_RightControl)
+        || keyCode == Int64(kVK_Option)
+        || keyCode == Int64(kVK_RightOption)
+        || keyCode == Int64(kVK_Command)
+        || keyCode == Int64(kVK_RightCommand)
+        || keyCode == Int64(kVK_CapsLock)
+        || keyCode == Int64(kVK_Function)
     }
 
     private func shouldBypassForFrontmostApp(event: CGEvent) -> Bool {

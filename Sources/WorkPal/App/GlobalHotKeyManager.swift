@@ -52,9 +52,9 @@ final class GlobalHotKeyManager {
         )
 
         if registerStatus != noErr {
-            print("Failed to register Cmd+Alt+Space: \(registerStatus)")
+            print("Failed to register global hotkey: \(registerStatus)")
         } else {
-            print("Hotkey registered: Cmd+Alt+Space")
+            print("Global hotkey registered")
         }
     }
 

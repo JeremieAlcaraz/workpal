@@ -28,12 +28,17 @@ final class ApplicationCoordinator {
         setupAppPaths()
         setupRecipeStore()
         commandPaletteFeature.setup()
-        spaceLeaderFeature.setup { [weak self] in
-            guard let self else { return }
-            if self.commandPaletteFeature.isVisible {
-                self.commandPaletteFeature.close()
+        spaceLeaderFeature.setup(
+            onHoldActivated: { [weak self] in
+                guard let self else { return }
+                if self.commandPaletteFeature.isVisible {
+                    self.commandPaletteFeature.close()
+                }
+            },
+            onPaletteTriggerRequested: { [weak self] in
+                self?.commandPaletteFeature.toggle()
             }
-        }
+        )
         setupHotKey()
     }
 
@@ -44,6 +49,11 @@ final class ApplicationCoordinator {
     }
 
     private func setupHotKey() {
+        guard settings.hotKeyEnabled else {
+            Log.info("Global hotkey disabled by config", module: "Input")
+            return
+        }
+
         hotKeyManager.onHotKeyPressed = { [weak self] in
             self?.commandPaletteFeature.toggle()
         }
