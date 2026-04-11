@@ -111,6 +111,15 @@ final class DisplayBasedCommandPaletteController: NSObject {
             layout.onSearchTextChanged = { [weak self] query in
                 self?.applyFilter(query: query)
             }
+            layout.onMoveSelection = { [weak self] delta in
+                self?.composer.moveSelection(delta: delta)
+            }
+            layout.onActivateSelection = { [weak self] in
+                self?.composer.activateSelection()
+            }
+            layout.onEscapeRequested = { [weak self] in
+                self?.close()
+            }
             layout.onSourceSelected = { [weak self] source in
                 self?.adapter?.filterBySource(source)
                 if let items = self?.adapter?.displayItems {
@@ -198,6 +207,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
         }
         adapter?.search(query: "")
         composer.clearContent()
+        applyMode(.collapsed, animated: false)
         panel?.orderOut(nil)
     }
 

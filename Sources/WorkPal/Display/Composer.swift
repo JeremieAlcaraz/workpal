@@ -46,6 +46,12 @@ protocol DisplayComposer: AnyObject {
     /// Clears all content.
     func clearContent()
 
+    /// Moves keyboard selection in the active view.
+    func moveSelection(delta: Int)
+
+    /// Activates currently selected item.
+    func activateSelection()
+
     /// Called when an item is selected in the view.
     var onItemSelected: ((any DisplayContent) -> Void)? { get set }
 
@@ -185,6 +191,34 @@ final class DefaultDisplayComposer: DisplayComposer {
         onStateChanged?(.empty)
     }
 
+    func moveSelection(delta: Int) {
+        guard !items.isEmpty, delta != 0 else { return }
+        guard let view = currentView else { return }
+
+        let current = view.selectedIndex
+        let next: Int
+        if let current {
+            next = max(0, min(items.count - 1, current + delta))
+        } else {
+            next = delta > 0 ? 0 : items.count - 1
+        }
+
+        view.didSelectIndex(next)
+    }
+
+    func activateSelection() {
+        guard !items.isEmpty else { return }
+        guard let view = currentView else { return }
+
+        let index = view.selectedIndex ?? 0
+        guard index >= 0 && index < items.count else { return }
+
+        if view.selectedIndex == nil {
+            view.didSelectIndex(index)
+        }
+        onItemSelected?(items[index])
+    }
+
     // MARK: - Private
 
     private func createView(for mode: ViewMode) -> any ViewProtocol {
@@ -243,6 +277,8 @@ final class AnyDisplayComposer {
     private let _pushContent: ([any DisplayContent]) -> Void
     private let _switchView: (ViewMode) -> Void
     private let _clearContent: () -> Void
+    private let _moveSelection: (Int) -> Void
+    private let _activateSelection: () -> Void
     private let _rootView: NSView
     private let _onItemSelected: ((any DisplayContent) -> Void)?
 
@@ -256,6 +292,8 @@ final class AnyDisplayComposer {
         _pushContent = composer.pushContent
         _switchView = composer.switchView
         _clearContent = composer.clearContent
+        _moveSelection = composer.moveSelection
+        _activateSelection = composer.activateSelection
         _onItemSelected = composer.onItemSelected
     }
 
@@ -269,6 +307,14 @@ final class AnyDisplayComposer {
 
     func clearContent() {
         _clearContent()
+    }
+
+    func moveSelection(delta: Int) {
+        _moveSelection(delta)
+    }
+
+    func activateSelection() {
+        _activateSelection()
     }
 }
 

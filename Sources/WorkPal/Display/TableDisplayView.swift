@@ -61,6 +61,7 @@ final class TableDisplayView: NSObject, ViewProtocol {
     }()
 
     private var content: [DisplayItem] = []
+    private var suppressSelectionCallback = false
 
     var view: NSView {
         scrollView
@@ -112,6 +113,7 @@ final class TableDisplayView: NSObject, ViewProtocol {
 
     func didSelectIndex(_ index: Int) {
         guard index >= 0 && index < content.count else { return }
+        suppressSelectionCallback = true
         tableView.selectRowIndexes(IndexSet(integer: index), byExtendingSelection: false)
         tableView.scrollRowToVisible(index)
     }
@@ -200,6 +202,11 @@ extension TableDisplayView: NSTableViewDelegate {
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) {
+        if suppressSelectionCallback {
+            suppressSelectionCallback = false
+            return
+        }
+
         let selectedRow = tableView.selectedRow
         guard selectedRow >= 0 && selectedRow < content.count else { return }
         onSelect?(content[selectedRow])

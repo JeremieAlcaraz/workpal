@@ -60,6 +60,15 @@ final class SearchLayoutView: NSObject, LayoutProtocol {
     /// Called when a filter is toggled.
     var onFilterToggled: ((String, Bool) -> Void)?
 
+    /// Called when keyboard navigation is requested from search field.
+    var onMoveSelection: ((Int) -> Void)?
+
+    /// Called when user validates current selection.
+    var onActivateSelection: (() -> Void)?
+
+    /// Called when user presses Escape.
+    var onEscapeRequested: (() -> Void)?
+
     // MARK: - Initialization
 
     override init() {
@@ -202,7 +211,8 @@ final class SearchLayoutView: NSObject, LayoutProtocol {
             // Search field in header (with padding)
             searchField.leadingAnchor.constraint(equalTo: headerView.leadingAnchor, constant: 20),
             searchField.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -20),
-            searchField.centerYAnchor.constraint(equalTo: headerView.centerYAnchor),
+            // Move input slightly lower (~1rem visual offset)
+            searchField.centerYAnchor.constraint(equalTo: headerView.centerYAnchor, constant: 16),
 
             // Navigation panel fills nav view
             navigationPanel.topAnchor.constraint(equalTo: navigationView.topAnchor),
@@ -251,8 +261,9 @@ final class SearchLayoutView: NSObject, LayoutProtocol {
         isCompactMode = compact
         contentView.isHidden = compact
 
-        headerHeightConstraint?.isActive = !compact
-        headerFillConstraint?.isActive = compact
+        // Keep header geometry stable between compact/expanded so input doesn't jump.
+        headerHeightConstraint?.isActive = true
+        headerFillConstraint?.isActive = false
 
         applySidebarVisibility()
         containerView.layoutSubtreeIfNeeded()
@@ -278,6 +289,30 @@ extension SearchLayoutView: NSTextFieldDelegate {
     func controlTextDidChange(_ obj: Notification) {
         guard let textField = obj.object as? NSTextField else { return }
         onSearchTextChanged?(textField.stringValue)
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        if commandSelector == #selector(NSResponder.moveDown(_:))
+            || commandSelector == #selector(NSResponder.moveToEndOfDocument(_:))
+            || commandSelector == #selector(NSResponder.moveToEndOfParagraph(_:)) {
+            onMoveSelection?(1)
+            return true
+        }
+        if commandSelector == #selector(NSResponder.moveUp(_:))
+            || commandSelector == #selector(NSResponder.moveToBeginningOfDocument(_:))
+            || commandSelector == #selector(NSResponder.moveToBeginningOfParagraph(_:)) {
+            onMoveSelection?(-1)
+            return true
+        }
+        if commandSelector == #selector(NSResponder.insertNewline(_:)) {
+            onActivateSelection?()
+            return true
+        }
+        if commandSelector == #selector(NSResponder.cancelOperation(_:)) {
+            onEscapeRequested?()
+            return true
+        }
+        return false
     }
 }
 
@@ -406,7 +441,7 @@ final class NavigationPanelView: NSView {
             ("TABLE", .table)
         ]
 
-        for (title, mode) in viewModes {
+        for (title, _) in viewModes {
             let button = NSButton(title: title, target: self, action: #selector(viewModeButtonClicked(_:)))
             button.bezelStyle = .recessed
             button.translatesAutoresizingMaskIntoConstraints = false

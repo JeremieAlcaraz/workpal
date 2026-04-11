@@ -143,8 +143,6 @@ final class GalleryDisplayView: NSObject, ViewProtocol {
         let indexPath = IndexPath(item: index, section: 0)
         collectionView.selectItems(at: [indexPath], scrollPosition: .centeredVertically)
         selectedIndices = [index]
-
-        onSelect?(items[index])
     }
 
     var selectedIndex: Int? {
