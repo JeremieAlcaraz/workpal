@@ -3,7 +3,8 @@ import AppKit
 final class ApplicationCoordinator {
     private let settings = AppSettings()
     private let hotKeyManager: GlobalHotKeyManager
-    private let commandPaletteFeature = CommandPaletteFeature()
+    private let commandPaletteFeature = DisplayCommandPaletteFeature()
+
     private let spaceLeaderFeature: SpaceLeaderFeature
     private let recipeStore = RecipeStore()
     private var appPaths: AppPaths?
