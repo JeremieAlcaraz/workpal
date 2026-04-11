@@ -8,6 +8,7 @@ final class ApplicationCoordinator {
     private let spaceLeaderFeature: SpaceLeaderFeature
     private let recipeStore = RecipeStore()
     private var appPaths: AppPaths?
+    private var showcaseController: DisplayShowcaseWindowController?
 
     init() {
         hotKeyManager = GlobalHotKeyManager(
@@ -29,6 +30,9 @@ final class ApplicationCoordinator {
         setupAppPaths()
         setupRecipeStore()
         commandPaletteFeature.setup()
+        // Show display showcase for testing
+        showcaseController = DisplayShowcaseWindowController()
+        showcaseController?.showWindow()
         spaceLeaderFeature.setup(
             onHoldActivated: { [weak self] in
                 guard let self else { return }
