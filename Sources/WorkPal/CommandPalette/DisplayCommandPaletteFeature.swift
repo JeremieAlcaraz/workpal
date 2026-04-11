@@ -22,6 +22,10 @@ final class DisplayCommandPaletteFeature {
         controller.toggle()
     }
 
+    func openForTesting(query: String = "viewlab", viewMode: ViewMode? = nil) {
+        controller.openForTesting(query: query, viewMode: viewMode)
+    }
+
     func close() {
         controller.close()
     }

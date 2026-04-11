@@ -1,26 +1,70 @@
 import AppKit
+import Carbon
 
 /// Custom NSPanel that handles keyboard shortcuts.
 final class CommandPalettePanel: NSPanel {
     var onCmdNumber: ((Int) -> Void)?
+    var onToggleSidebar: (() -> Void)?
+    var onCycleView: (() -> Void)?
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if handleShortcut(event) {
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
 
     override func keyDown(with event: NSEvent) {
-        if event.modifierFlags.contains(.command) {
-            switch event.charactersIgnoringModifiers {
-            case "1":
+        if handleShortcut(event) {
+            return
+        }
+        super.keyDown(with: event)
+    }
+
+    private func handleShortcut(_ event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection([.command, .shift])
+
+        if flags == [.command] {
+            switch event.keyCode {
+            case UInt16(kVK_ANSI_1):
                 onCmdNumber?(1)
-                return
-            case "2":
+                return true
+            case UInt16(kVK_ANSI_2):
                 onCmdNumber?(2)
-                return
-            case "3":
+                return true
+            case UInt16(kVK_ANSI_3):
                 onCmdNumber?(3)
-                return
+                return true
             default:
                 break
             }
         }
-        super.keyDown(with: event)
+
+        if flags == [.command, .shift] {
+            switch event.keyCode {
+            case UInt16(kVK_ANSI_B):
+                onToggleSidebar?()
+                return true
+            case UInt16(kVK_ANSI_V):
+                onCycleView?()
+                return true
+            default:
+                break
+            }
+
+            // fallback by character for non-standard layouts
+            let c = event.charactersIgnoringModifiers?.lowercased()
+            if c == "b" {
+                onToggleSidebar?()
+                return true
+            }
+            if c == "v" {
+                onCycleView?()
+                return true
+            }
+        }
+
+        return false
     }
 }
 
@@ -38,6 +82,8 @@ final class DisplayBasedCommandPaletteController: NSObject {
     private let expandedHeight: CGFloat = 420
 
     private var displayMode: DisplayMode = .collapsed
+    private var hasExternalRecipes = false
+    private var sidebarHidden = false
     private let recipeRunner = LocalRecipeRunner()
 
     // MARK: - Init
@@ -59,9 +105,9 @@ final class DisplayBasedCommandPaletteController: NSObject {
 
     func setup() {
         panel = makePanel()
+        print("[Display] Panel created")
 
         if let layout = composer.layout as? SearchLayoutView {
-            // Navigation panel callbacks
             layout.onSearchTextChanged = { [weak self] query in
                 self?.applyFilter(query: query)
             }
@@ -79,13 +125,13 @@ final class DisplayBasedCommandPaletteController: NSObject {
                     }
                 }
             }
-            // Add view mode buttons to navigation panel
             layout.addViewModeButtons(to: composer)
+            print("[Display] SearchLayoutView configured")
         }
 
-        // Load sample recipes for showcase mode
-        loadSampleRecipes()
-
+        if !hasExternalRecipes {
+            loadSampleRecipes()
+        }
         applyMode(.collapsed, animated: false)
     }
 
@@ -118,6 +164,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
     }
 
     func setRecipes(_ recipes: [Recipe]) {
+        hasExternalRecipes = !recipes.isEmpty
         adapter?.loadRecipes(recipes)
         if let layout = composer.layout as? SearchLayoutView {
             layout.setSources(adapter?.availableSources ?? [])
@@ -131,6 +178,17 @@ final class DisplayBasedCommandPaletteController: NSObject {
             close()
         } else {
             open()
+        }
+    }
+
+    func openForTesting(query: String = "viewlab", viewMode: ViewMode? = nil) {
+        open()
+        if let layout = composer.layout as? SearchLayoutView {
+            layout.setSearchText(query)
+        }
+        applyFilter(query: query)
+        if let viewMode {
+            composer.switchView(to: viewMode)
         }
     }
 
@@ -155,7 +213,10 @@ final class DisplayBasedCommandPaletteController: NSObject {
             NSApp.activate(ignoringOtherApps: true)
         }
         panel.makeKeyAndOrderFront(nil)
+        panel.contentView?.layoutSubtreeIfNeeded()
         if let layout = composer.layout as? SearchLayoutView {
+            print("[Display] open() - contentView frame: \(layout.contentView.frame)")
+            print("[Display] open() - containerView frame: \(layout.containerView.frame)")
             layout.focusSearch()
         }
     }
@@ -179,7 +240,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
         panel.hasShadow = false
         panel.hidesOnDeactivate = true
 
-        // Handle Cmd+1/2/3
+        // Handle Cmd+1/2/3 + sidebar/view shortcuts
         panel.onCmdNumber = { [weak self] num in
             print("[Display] Cmd+\(num): switching view")
             switch num {
@@ -193,13 +254,33 @@ final class DisplayBasedCommandPaletteController: NSObject {
                 break
             }
         }
+        panel.onToggleSidebar = { [weak self] in
+            self?.toggleSidebar()
+        }
+        panel.onCycleView = { [weak self] in
+            self?.cycleView()
+        }
 
-        // Create content view
-        let contentView = composer.rootView
-        panel.contentView = contentView
+        // Create host view and embed display root view
+        let hostView = NSView()
+        hostView.translatesAutoresizingMaskIntoConstraints = false
+        hostView.wantsLayer = true
 
-        // Add glow effect
-        GlowEffects.applyAnimatedTriColorGlow(to: contentView, cornerRadius: 14, style: .subtle)
+        let rootView = composer.rootView
+        rootView.translatesAutoresizingMaskIntoConstraints = false
+        hostView.addSubview(rootView)
+
+        NSLayoutConstraint.activate([
+            rootView.topAnchor.constraint(equalTo: hostView.topAnchor),
+            rootView.leadingAnchor.constraint(equalTo: hostView.leadingAnchor),
+            rootView.trailingAnchor.constraint(equalTo: hostView.trailingAnchor),
+            rootView.bottomAnchor.constraint(equalTo: hostView.bottomAnchor),
+        ])
+
+        panel.contentView = hostView
+        print("[Display] contentView set to panel")
+
+        GlowEffects.applyAnimatedTriColorGlow(to: rootView, cornerRadius: 14, style: .subtle)
 
         return panel
     }
@@ -224,6 +305,26 @@ final class DisplayBasedCommandPaletteController: NSObject {
         recipeRunner.run(recipe: recipe)
     }
 
+    private func toggleSidebar() {
+        sidebarHidden.toggle()
+        if let layout = composer.layout as? SearchLayoutView {
+            layout.setSidebarHidden(sidebarHidden)
+        }
+    }
+
+    private func cycleView() {
+        let next: ViewMode
+        switch composer.currentViewMode {
+        case .list:
+            next = .gallery
+        case .gallery:
+            next = .table
+        case .table:
+            next = .list
+        }
+        composer.switchView(to: next)
+    }
+
     // MARK: - Display Mode
 
     private enum DisplayMode {
@@ -236,8 +337,14 @@ final class DisplayBasedCommandPaletteController: NSObject {
         let modeChanged = displayMode != mode
         displayMode = mode
 
-        let targetWidth = (mode == .collapsed) ? compactWidth : expandedWidth
-        let targetHeight = (mode == .collapsed) ? compactHeight : expandedHeight
+        let isCompact = mode == .collapsed
+        if let layout = composer.layout as? SearchLayoutView {
+            layout.setCompactMode(isCompact)
+            layout.setSidebarHidden(sidebarHidden)
+        }
+
+        let targetWidth = isCompact ? compactWidth : expandedWidth
+        let targetHeight = isCompact ? compactHeight : expandedHeight
 
         if modeChanged {
             var frame = panel.frame

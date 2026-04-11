@@ -40,6 +40,7 @@ final class ApplicationCoordinator {
             }
         )
         setupHotKey()
+        runE2ESmokeIfRequested()
     }
 
     // Stops long-lived resources and global hooks before app termination.
@@ -97,6 +98,26 @@ final class ApplicationCoordinator {
             for message in report.errors {
                 Log.error(message, module: "Recipes")
             }
+        }
+    }
+
+    private func runE2ESmokeIfRequested() {
+        let env = ProcessInfo.processInfo.environment
+        guard env["WORKPAL_E2E_AUTO_OPEN"] == "1" else { return }
+
+        let query = env["WORKPAL_E2E_QUERY"] ?? "viewlab"
+        let requestedMode = env["WORKPAL_E2E_VIEW"]?.lowercased()
+        let viewMode: ViewMode?
+        switch requestedMode {
+        case "list": viewMode = .list
+        case "gallery": viewMode = .gallery
+        case "table": viewMode = .table
+        default: viewMode = nil
+        }
+
+        Log.info("E2E auto-open enabled (query=\(query), view=\(requestedMode ?? "default"))", module: "E2E")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+            self?.commandPaletteFeature.openForTesting(query: query, viewMode: viewMode)
         }
     }
 }

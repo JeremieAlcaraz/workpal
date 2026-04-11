@@ -24,6 +24,13 @@ final class SearchLayoutView: NSObject, LayoutProtocol {
     let contentView: NSView
     let footerView: NSView?
 
+    private var headerHeightConstraint: NSLayoutConstraint?
+    private var headerFillConstraint: NSLayoutConstraint?
+    private var navigationWidthConstraint: NSLayoutConstraint?
+    private var defaultNavigationWidth: CGFloat = SearchLayout.defaultNavigationWidth
+    private var isCompactMode = false
+    private var isSidebarHidden = false
+
     var contentArea: NSView { contentView }
     var navigationArea: NSView? { navigationView }
     var headerArea: NSView? { headerView }
@@ -94,6 +101,20 @@ final class SearchLayoutView: NSObject, LayoutProtocol {
     // MARK: - Setup
 
     private func setupViews() {
+        containerView.wantsLayer = true
+        containerView.layer?.backgroundColor = CatppuccinFrappeTheme.mantle.cgColor
+        containerView.layer?.cornerRadius = 14
+        containerView.layer?.cornerCurve = .continuous
+
+        headerView.wantsLayer = true
+        headerView.layer?.backgroundColor = NSColor.clear.cgColor
+
+        navigationView.wantsLayer = true
+        navigationView.layer?.backgroundColor = CatppuccinFrappeTheme.base.withAlphaComponent(0.75).cgColor
+
+        contentView.wantsLayer = true
+        contentView.layer?.backgroundColor = NSColor.clear.cgColor
+
         containerView.addSubview(headerView)
         containerView.addSubview(navigationView)
         containerView.addSubview(contentView)
@@ -103,13 +124,23 @@ final class SearchLayoutView: NSObject, LayoutProtocol {
         searchField.placeholderString = "Search..."
         searchField.translatesAutoresizingMaskIntoConstraints = false
         searchField.focusRingType = .none
-        searchField.bezelStyle = .roundedBezel
-        searchField.font = .systemFont(ofSize: 14)
+        searchField.isBezeled = false
+        searchField.isBordered = false
+        searchField.drawsBackground = false
+        searchField.font = .systemFont(ofSize: 20)
+        searchField.textColor = CatppuccinFrappeTheme.text
         searchField.delegate = self
 
         // Configure cell
         if let cell = searchField.cell as? NSTextFieldCell {
             cell.placeholderString = "Search commands..."
+            cell.placeholderAttributedString = NSAttributedString(
+                string: "Search commands...",
+                attributes: [
+                    .foregroundColor: CatppuccinFrappeTheme.subtext0.withAlphaComponent(0.95),
+                    .font: NSFont.systemFont(ofSize: 20, weight: .regular)
+                ]
+            )
         }
 
         headerView.addSubview(searchField)
@@ -143,17 +174,23 @@ final class SearchLayoutView: NSObject, LayoutProtocol {
         navigationView.translatesAutoresizingMaskIntoConstraints = false
         contentView.translatesAutoresizingMaskIntoConstraints = false
 
+        defaultNavigationWidth = navigationWidth
+
+        headerHeightConstraint = headerView.heightAnchor.constraint(equalToConstant: headerHeight)
+        headerFillConstraint = headerView.bottomAnchor.constraint(equalTo: containerView.bottomAnchor)
+        headerFillConstraint?.isActive = false
+        navigationWidthConstraint = navigationView.widthAnchor.constraint(equalToConstant: navigationWidth)
+
         NSLayoutConstraint.activate([
             // Header: full width, fixed height
             headerView.topAnchor.constraint(equalTo: containerView.topAnchor),
             headerView.leadingAnchor.constraint(equalTo: containerView.leadingAnchor),
             headerView.trailingAnchor.constraint(equalTo: containerView.trailingAnchor),
-            headerView.heightAnchor.constraint(equalToConstant: headerHeight),
 
             // Navigation: below header, fixed width
             navigationView.topAnchor.constraint(equalTo: headerView.bottomAnchor),
             navigationView.leadingAnchor.constraint(equalTo: containerView.leadingAnchor),
-            navigationView.widthAnchor.constraint(equalToConstant: navigationWidth),
+            navigationWidthConstraint!,
             navigationView.bottomAnchor.constraint(equalTo: containerView.bottomAnchor),
 
             // Content: fills remaining space
@@ -163,8 +200,8 @@ final class SearchLayoutView: NSObject, LayoutProtocol {
             contentView.bottomAnchor.constraint(equalTo: containerView.bottomAnchor),
 
             // Search field in header (with padding)
-            searchField.leadingAnchor.constraint(equalTo: headerView.leadingAnchor, constant: 12),
-            searchField.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -12),
+            searchField.leadingAnchor.constraint(equalTo: headerView.leadingAnchor, constant: 20),
+            searchField.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -20),
             searchField.centerYAnchor.constraint(equalTo: headerView.centerYAnchor),
 
             // Navigation panel fills nav view
@@ -173,6 +210,8 @@ final class SearchLayoutView: NSObject, LayoutProtocol {
             navigationPanel.trailingAnchor.constraint(equalTo: navigationView.trailingAnchor),
             navigationPanel.bottomAnchor.constraint(equalTo: navigationView.bottomAnchor)
         ])
+
+        headerHeightConstraint?.isActive = true
     }
 
     // MARK: - Public API
@@ -205,6 +244,31 @@ final class SearchLayoutView: NSObject, LayoutProtocol {
     /// Adds view mode buttons to the navigation panel.
     func addViewModeButtons(to composer: DefaultDisplayComposer) {
         navigationPanel.addViewModeButtons(to: composer)
+    }
+
+    /// Switches between compact mode (search only) and expanded mode.
+    func setCompactMode(_ compact: Bool) {
+        isCompactMode = compact
+        contentView.isHidden = compact
+
+        headerHeightConstraint?.isActive = !compact
+        headerFillConstraint?.isActive = compact
+
+        applySidebarVisibility()
+        containerView.layoutSubtreeIfNeeded()
+    }
+
+    /// Hides/shows left sidebar while staying in expanded mode.
+    func setSidebarHidden(_ hidden: Bool) {
+        isSidebarHidden = hidden
+        applySidebarVisibility()
+        containerView.layoutSubtreeIfNeeded()
+    }
+
+    private func applySidebarVisibility() {
+        let shouldHideSidebar = isCompactMode || isSidebarHidden
+        navigationView.isHidden = shouldHideSidebar
+        navigationWidthConstraint?.constant = shouldHideSidebar ? 0 : defaultNavigationWidth
     }
 }
 
@@ -258,7 +322,7 @@ final class NavigationPanelView: NSView {
 
     private func setup() {
         wantsLayer = true
-        layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+        layer?.backgroundColor = NSColor.clear.cgColor
 
         // Content stack
         contentView.orientation = .vertical
