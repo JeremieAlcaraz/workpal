@@ -34,60 +34,55 @@ final class DisplayBasedCommandPaletteController: NSObject {
 
     override init() {
         super.init()
+        // Initialize display system eagerly
+        composer = ComposerFactory.search(initialMode: .list)
+        adapter = RecipeSearchDisplayAdapter()
+        viewSwitcher = ViewSwitcher(composer: composer)
+        // Wire up callbacks
+        composer.onItemSelected = { [weak self] item in
+            guard let displayItem = item as? DisplayItem else { return }
+            if let recipe = self?.adapter?.recipe(for: displayItem) {
+                self?.executeRecipe(recipe)
+            }
+        }
+        composer.onStateChanged = { state in
+            print("Content state: \(state)")
+        }
     }
 
     // MARK: - Public API
 
     func setup() {
-        // Initialize display system
-        composer = ComposerFactory.search(initialMode: .list)
-        adapter = RecipeSearchDisplayAdapter()
-        viewSwitcher = ViewSwitcher(composer: composer)
-
-        // Wire up callbacks
-        composer.onItemSelected = { [weak self] item in
-            guard let displayItem = item as? DisplayItem else { return }
-            if let recipe = self?.adapter.recipe(for: displayItem) {
-                self?.executeRecipe(recipe)
-            }
-        }
-
-        composer.onStateChanged = { state in
-            print("Content state: \(state)")
-        }
-
         // Create panel
         panel = makePanel()
-
         // Setup layout callbacks
         if let layout = composer.layout as? SearchLayoutView {
             layout.onSearchTextChanged = { [weak self] query in
                 self?.applyFilter(with: query)
             }
             layout.onSourceSelected = { [weak self] source in
-                self?.adapter.filterBySource(source)
-                if let items = self?.adapter.displayItems {
+                self?.adapter?.filterBySource(source)
+                if let items = self?.adapter?.displayItems {
                     self?.composer.pushContent(items)
                 }
             }
             layout.onFilterToggled = { [weak self] filter, enabled in
                 if filter == "Safe Only" {
-                    self?.adapter.showSafeOnly(enabled)
-                    if let items = self?.adapter.displayItems {
+                    self?.adapter?.showSafeOnly(enabled)
+                    if let items = self?.adapter?.displayItems {
                         self?.composer.pushContent(items)
                     }
                 }
             }
         }
-
         applyMode(.compact, animated: false)
     }
 
     func setRecipes(_ recipes: [Recipe]) {
-        adapter.loadRecipes(recipes)
+        adapter?.loadRecipes(recipes)
         // Update nav panel sources
         if let layout = composer.layout as? SearchLayoutView {
-            layout.setSources(adapter.availableSources)
+            layout.setSources(adapter?.availableSources ?? [])
             layout.setFilters(["Enabled", "Safe Only"])
         }
     }
@@ -105,7 +100,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
         if let layout = composer.layout as? SearchLayoutView {
             layout.clearSearch()
         }
-        adapter.search(query: "")
+        adapter?.search(query: "")
         composer.clearContent()
         panel?.orderOut(nil)
     }
@@ -187,8 +182,11 @@ final class DisplayBasedCommandPaletteController: NSObject {
         if trimmedQuery.isEmpty {
             composer.clearContent()
             applyMode(.compact, animated: true)
-            _ = adapter.search(query: trimmedQuery)
-            composer.pushContent(adapter.displayItems)
+        } else {
+            _ = adapter?.search(query: trimmedQuery)
+            if let items = adapter?.displayItems {
+                composer.pushContent(items)
+            }
             applyMode(.expanded, animated: true)
         }
     }
