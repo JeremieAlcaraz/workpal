@@ -1,64 +1,47 @@
 import AppKit
 
 /// Command palette controller using the modular display system.
-///
-/// This controller replaces RecipeListView with:
-/// - SearchLayoutView for structure
-/// - DefaultDisplayComposer for layout-view assembly
-/// - RecipeSearchDisplayAdapter for data
 final class DisplayBasedCommandPaletteController: NSObject {
-    // MARK: - Display System
+    // MARK: - Properties
 
     private var composer: DefaultDisplayComposer!
     private var adapter: RecipeSearchDisplayAdapter!
     private var viewSwitcher: ViewSwitcher!
-
-    // MARK: - Window
-
     private var panel: NSPanel?
-
-    // MARK: - Dimensions
+    private var eventMonitor: Any?
 
     private let compactWidth: CGFloat = 760
     private let compactHeight: CGFloat = 80
     private let expandedWidth: CGFloat = 760
     private let expandedHeight: CGFloat = 420
 
-    // MARK: - State
-
-    private var mode: PaletteMode = .compact
-    private var isAnimatingListTransition = false
+    private var displayMode: DisplayMode = .collapsed
     private let recipeRunner = LocalRecipeRunner()
 
     // MARK: - Init
 
     override init() {
         super.init()
-        // Initialize display system eagerly
         composer = ComposerFactory.search(initialMode: .list)
         adapter = RecipeSearchDisplayAdapter()
         viewSwitcher = ViewSwitcher(composer: composer)
-        // Wire up callbacks
+
         composer.onItemSelected = { [weak self] item in
             guard let displayItem = item as? DisplayItem else { return }
             if let recipe = self?.adapter?.recipe(for: displayItem) {
                 self?.executeRecipe(recipe)
             }
         }
-        composer.onStateChanged = { state in
-            print("Content state: \(state)")
-        }
     }
 
     // MARK: - Public API
 
     func setup() {
-        // Create panel
         panel = makePanel()
-        // Setup layout callbacks
+
         if let layout = composer.layout as? SearchLayoutView {
             layout.onSearchTextChanged = { [weak self] query in
-                self?.applyFilter(with: query)
+                self?.applyFilter(query: query)
             }
             layout.onSourceSelected = { [weak self] source in
                 self?.adapter?.filterBySource(source)
@@ -75,12 +58,12 @@ final class DisplayBasedCommandPaletteController: NSObject {
                 }
             }
         }
-        applyMode(.compact, animated: false)
+
+        applyMode(.collapsed, animated: false)
     }
 
     func setRecipes(_ recipes: [Recipe]) {
         adapter?.loadRecipes(recipes)
-        // Update nav panel sources
         if let layout = composer.layout as? SearchLayoutView {
             layout.setSources(adapter?.availableSources ?? [])
             layout.setFilters(["Enabled", "Safe Only"])
@@ -103,6 +86,11 @@ final class DisplayBasedCommandPaletteController: NSObject {
         adapter?.search(query: "")
         composer.clearContent()
         panel?.orderOut(nil)
+
+        if let monitor = eventMonitor {
+            NSEvent.removeMonitor(monitor)
+            eventMonitor = nil
+        }
     }
 
     var isVisible: Bool {
@@ -141,49 +129,48 @@ final class DisplayBasedCommandPaletteController: NSObject {
         panel.hasShadow = false
         panel.hidesOnDeactivate = true
 
-        // Add display root view
         panel.contentView = composer.rootView
 
-        // Add glow effect
         if let container = panel.contentView {
             GlowEffects.applyAnimatedTriColorGlow(to: container, cornerRadius: 14, style: .subtle)
         }
 
-        // Add keyboard monitor for view switching
-        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        // Store event monitor to prevent garbage collection
+        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self = self else { return event }
 
-            // Check for Cmd+1/2/3
             if event.modifierFlags.contains(.command) {
                 switch event.charactersIgnoringModifiers {
                 case "1":
+                    print("[Display] Cmd+1: switching to LIST")
                     self.composer.switchView(to: .list)
                     return nil
                 case "2":
+                    print("[Display] Cmd+2: switching to GALLERY")
                     self.composer.switchView(to: .gallery)
                     return nil
                 case "3":
+                    print("[Display] Cmd+3: switching to TABLE")
                     self.composer.switchView(to: .table)
                     return nil
                 default:
                     break
                 }
             }
-
             return event
         }
 
         return panel
     }
 
-    private func applyFilter(with query: String) {
-        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    private func applyFilter(query: String) {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        if trimmedQuery.isEmpty {
+        if trimmed.isEmpty {
             composer.clearContent()
-            applyMode(.compact, animated: true)
+            applyMode(.collapsed, animated: true)
         } else {
-            _ = adapter?.search(query: trimmedQuery)
+            _ = adapter?.search(query: trimmed)
             if let items = adapter?.displayItems {
                 composer.pushContent(items)
             }
@@ -196,20 +183,22 @@ final class DisplayBasedCommandPaletteController: NSObject {
         recipeRunner.run(recipe: recipe)
     }
 
-    private enum PaletteMode {
-        case compact
+    // MARK: - Display Mode
+
+    private enum DisplayMode {
+        case collapsed
         case expanded
     }
 
-    private func applyMode(_ newMode: PaletteMode, animated: Bool) {
+    private func applyMode(_ mode: DisplayMode, animated: Bool) {
         guard let panel else { return }
-        let modeChanged = mode != newMode
-        mode = newMode
+        let modeChanged = displayMode != mode
+        displayMode = mode
 
-        let targetWidth = (newMode == .compact) ? compactWidth : expandedWidth
-        let targetHeight = (newMode == .compact) ? compactHeight : expandedHeight
+        let targetWidth = (mode == .collapsed) ? compactWidth : expandedWidth
+        let targetHeight = (mode == .collapsed) ? compactHeight : expandedHeight
 
-        if modeChanged && (abs(panel.frame.height - targetHeight) > 0.5 || abs(panel.frame.width - targetWidth) > 0.5) {
+        if modeChanged {
             var frame = panel.frame
             let deltaW = targetWidth - frame.width
             let deltaH = targetHeight - frame.height
