@@ -13,7 +13,7 @@ import AppKit
 ///
 /// ## Usage
 /// ```swift
-/// let composer = DefaultDisplayComposer(layout: SearchLayout())
+/// let composer = ComposerFactory.search()
 /// composer.switchView(to: .list)
 /// composer.pushContent(items)
 /// composer.onItemSelected = { item in ... }
@@ -82,12 +82,6 @@ enum ComposerFactory {
     }
 }
 
-
-// MARK: - Gallery View
-
-/// GalleryDisplayView is defined in GalleryDisplayView.swift
-/// See Sources/WorkPal/Display/GalleryDisplayView.swift for the full implementation.
-
 // MARK: - Default Display Composer
 
 /// Default implementation of DisplayComposer.
@@ -115,6 +109,9 @@ final class DefaultDisplayComposer: DisplayComposer {
     init(layout: any LayoutProtocol, initialMode: ViewMode = .list) {
         self.layout = layout
         self.contentArea = layout.contentArea
+
+        // Setup keyboard shortcut handling
+        setupKeyboardShortcuts()
 
         // Build initial view
         switchView(to: initialMode)
@@ -202,8 +199,25 @@ final class DefaultDisplayComposer: DisplayComposer {
     }
 
     private func setupViewCallbacks(_ view: any ViewProtocol) {
-        // Note: Using unsafeBitCast for now due to associated type constraints
-        // This will be replaced with type-erased wrapper in future
+        // Wire up selection callback
+        if let list = view as? ListDisplayView {
+            list.onSelect = { [weak self] item in
+                self?.onItemSelected?(item)
+            }
+        } else if let gallery = view as? GalleryDisplayView {
+            gallery.onSelect = { [weak self] item in
+                self?.onItemSelected?(item)
+            }
+        } else if let table = view as? TableDisplayView {
+            table.onSelect = { [weak self] item in
+                self?.onItemSelected?(item)
+            }
+        }
+    }
+
+    private func setupKeyboardShortcuts() {
+        // View switching handled via window.keyDown monitoring
+        // Subclasses or consumers can override this
     }
 
     /// Type-erased setContent for ViewProtocol existential.
@@ -235,7 +249,6 @@ final class AnyDisplayComposer {
     var rootView: NSView { _rootView }
     var onItemSelected: ((any DisplayContent) -> Void)? {
         get { _onItemSelected }
-        set { /* Not supported for type-erased */ }
     }
 
     init<C: DisplayComposer>(_ composer: C) {
@@ -256,5 +269,36 @@ final class AnyDisplayComposer {
 
     func clearContent() {
         _clearContent()
+    }
+}
+
+// MARK: - View Switcher Helper
+
+/// Helper to handle keyboard shortcuts for view switching.
+final class ViewSwitcher {
+    private weak var composer: DefaultDisplayComposer?
+
+    init(composer: DefaultDisplayComposer) {
+        self.composer = composer
+    }
+
+    /// Handles Cmd+1/2/3 for view switching.
+    /// Call this from keyDown handler.
+    func handleKeyDown(event: NSEvent) -> Bool {
+        guard event.modifierFlags.contains(.command) else { return false }
+
+        switch event.charactersIgnoringModifiers {
+        case "1":
+            composer?.switchView(to: .list)
+            return true
+        case "2":
+            composer?.switchView(to: .gallery)
+            return true
+        case "3":
+            composer?.switchView(to: .table)
+            return true
+        default:
+            return false
+        }
     }
 }
