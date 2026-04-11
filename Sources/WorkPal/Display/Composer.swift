@@ -82,73 +82,11 @@ enum ComposerFactory {
     }
 }
 
-// MARK: - View Protocols (Stubs for concrete implementations)
 
-/// List view implementation (T06).
-final class ListDisplayView: ViewProtocol {
-    typealias Item = DisplayItem
+// MARK: - Gallery View
 
-    static let viewIdentifier = "list"
-
-    let view: NSView = {
-        let scrollView = NSScrollView()
-        scrollView.hasVerticalScroller = true
-        scrollView.autohidesScrollers = true
-        return scrollView
-    }()
-
-    var onSelect: ((DisplayItem) -> Void)?
-    var onRefresh: (() -> Void)?
-    var onContextMenu: ((DisplayItem, NSPoint) -> Void)?
-
-    func setContent(_ items: [DisplayItem]) {
-        // TODO: Implement in T06
-    }
-}
-
-/// Gallery view implementation (T07).
-final class GalleryDisplayView: ViewProtocol {
-    typealias Item = DisplayItem
-
-    static let viewIdentifier = "gallery"
-
-    let view: NSView = {
-        let scrollView = NSScrollView()
-        scrollView.hasVerticalScroller = true
-        scrollView.autohidesScrollers = true
-        return scrollView
-    }()
-
-    var onSelect: ((DisplayItem) -> Void)?
-    var onRefresh: (() -> Void)?
-    var onContextMenu: ((DisplayItem, NSPoint) -> Void)?
-
-    func setContent(_ items: [DisplayItem]) {
-        // TODO: Implement in T07
-    }
-}
-
-/// Table view implementation (T08).
-final class TableDisplayView: ViewProtocol {
-    typealias Item = DisplayItem
-
-    static let viewIdentifier = "table"
-
-    let view: NSView = {
-        let scrollView = NSScrollView()
-        scrollView.hasVerticalScroller = true
-        scrollView.autohidesScrollers = true
-        return scrollView
-    }()
-
-    var onSelect: ((DisplayItem) -> Void)?
-    var onRefresh: (() -> Void)?
-    var onContextMenu: ((DisplayItem, NSPoint) -> Void)?
-
-    func setContent(_ items: [DisplayItem]) {
-        // TODO: Implement in T08
-    }
-}
+/// GalleryDisplayView is defined in GalleryDisplayView.swift
+/// See Sources/WorkPal/Display/GalleryDisplayView.swift for the full implementation.
 
 // MARK: - Default Display Composer
 
