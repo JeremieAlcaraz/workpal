@@ -25,33 +25,32 @@ protocol LayoutProtocol: AnyObject {
     associatedtype ContentView: NSView
 
     /// Unique identifier for this layout type.
-    /// Used for layout switching and serialization.
     static var layoutIdentifier: String { get }
+
+    /// The root container view for this layout.
+    /// Use this to embed the layout in a window/panel.
+    var containerView: NSView { get }
 
     /// Returns the main content area where DisplayContent will be rendered.
     /// Views plug into this area to show their data.
     var contentArea: NSView { get }
 
     /// Optional navigation panel for filters/sources/categories.
-    /// Return nil if layout has no navigation.
     var navigationArea: NSView? { get }
 
     /// Returns the view that should receive keyboard focus on activation.
-    /// Typically the search field or first interactive element.
     var primaryResponder: NSView { get }
 
     /// Optional header area for search bar or breadcrumbs.
-    /// Return nil if layout has no header.
     var headerArea: NSView? { get }
 
     /// Optional footer area for status bar or actions.
-    /// Return nil if layout has no footer.
     var footerArea: NSView? { get }
 
     /// Updates the layout structure (add/remove areas).
-    /// Called once during layout initialization.
     func buildLayout()
 }
+
 
 // MARK: - Layout Type Identifiers
 
