@@ -1,14 +1,36 @@
 import AppKit
 
+/// Custom NSPanel that handles keyboard shortcuts.
+final class CommandPalettePanel: NSPanel {
+    var onCmdNumber: ((Int) -> Void)?
+
+    override func keyDown(with event: NSEvent) {
+        if event.modifierFlags.contains(.command) {
+            switch event.charactersIgnoringModifiers {
+            case "1":
+                onCmdNumber?(1)
+                return
+            case "2":
+                onCmdNumber?(2)
+                return
+            case "3":
+                onCmdNumber?(3)
+                return
+            default:
+                break
+            }
+        }
+        super.keyDown(with: event)
+    }
+}
+
 /// Command palette controller using the modular display system.
 final class DisplayBasedCommandPaletteController: NSObject {
     // MARK: - Properties
 
     private var composer: DefaultDisplayComposer!
     private var adapter: RecipeSearchDisplayAdapter!
-    private var viewSwitcher: ViewSwitcher!
-    private var panel: NSPanel?
-    private var eventMonitor: Any?
+    private var panel: CommandPalettePanel?
 
     private let compactWidth: CGFloat = 760
     private let compactHeight: CGFloat = 80
@@ -24,7 +46,6 @@ final class DisplayBasedCommandPaletteController: NSObject {
         super.init()
         composer = ComposerFactory.search(initialMode: .list)
         adapter = RecipeSearchDisplayAdapter()
-        viewSwitcher = ViewSwitcher(composer: composer)
 
         composer.onItemSelected = { [weak self] item in
             guard let displayItem = item as? DisplayItem else { return }
@@ -86,11 +107,6 @@ final class DisplayBasedCommandPaletteController: NSObject {
         adapter?.search(query: "")
         composer.clearContent()
         panel?.orderOut(nil)
-
-        if let monitor = eventMonitor {
-            NSEvent.removeMonitor(monitor)
-            eventMonitor = nil
-        }
     }
 
     var isVisible: Bool {
@@ -110,8 +126,8 @@ final class DisplayBasedCommandPaletteController: NSObject {
         }
     }
 
-    private func makePanel() -> NSPanel {
-        let panel = NSPanel(
+    private func makePanel() -> CommandPalettePanel {
+        let panel = CommandPalettePanel(
             contentRect: NSRect(x: 0, y: 0, width: compactWidth, height: compactHeight),
             styleMask: [.nonactivatingPanel, .titled, .fullSizeContentView],
             backing: .buffered,
@@ -129,36 +145,27 @@ final class DisplayBasedCommandPaletteController: NSObject {
         panel.hasShadow = false
         panel.hidesOnDeactivate = true
 
-        panel.contentView = composer.rootView
-
-        if let container = panel.contentView {
-            GlowEffects.applyAnimatedTriColorGlow(to: container, cornerRadius: 14, style: .subtle)
-        }
-
-        // Store event monitor to prevent garbage collection
-        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self = self else { return event }
-
-            if event.modifierFlags.contains(.command) {
-                switch event.charactersIgnoringModifiers {
-                case "1":
-                    print("[Display] Cmd+1: switching to LIST")
-                    self.composer.switchView(to: .list)
-                    return nil
-                case "2":
-                    print("[Display] Cmd+2: switching to GALLERY")
-                    self.composer.switchView(to: .gallery)
-                    return nil
-                case "3":
-                    print("[Display] Cmd+3: switching to TABLE")
-                    self.composer.switchView(to: .table)
-                    return nil
-                default:
-                    break
-                }
+        // Handle Cmd+1/2/3
+        panel.onCmdNumber = { [weak self] num in
+            print("[Display] Cmd+\(num): switching view")
+            switch num {
+            case 1:
+                self?.composer.switchView(to: .list)
+            case 2:
+                self?.composer.switchView(to: .gallery)
+            case 3:
+                self?.composer.switchView(to: .table)
+            default:
+                break
             }
-            return event
         }
+
+        // Create content view
+        let contentView = composer.rootView
+        panel.contentView = contentView
+
+        // Add glow effect
+        GlowEffects.applyAnimatedTriColorGlow(to: contentView, cornerRadius: 14, style: .subtle)
 
         return panel
     }
