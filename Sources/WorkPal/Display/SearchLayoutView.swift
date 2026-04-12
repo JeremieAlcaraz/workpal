@@ -29,7 +29,7 @@ final class SearchLayoutView: NSObject, LayoutProtocol {
     private var navigationWidthConstraint: NSLayoutConstraint?
     private var defaultNavigationWidth: CGFloat = SearchLayout.defaultNavigationWidth
     private var isCompactMode = false
-    private var isSidebarHidden = false
+    private var isSidebarHidden = true
 
     var contentArea: NSView { contentView }
     var navigationArea: NSView? { navigationView }

@@ -29,7 +29,7 @@ struct AppPaths {
         let configDir = URL(fileURLWithPath: configRoot, isDirectory: true).appendingPathComponent("workpal", isDirectory: true)
         let dataDir = URL(fileURLWithPath: dataRoot, isDirectory: true).appendingPathComponent("workpal", isDirectory: true)
         let cacheDir = URL(fileURLWithPath: cacheRoot, isDirectory: true).appendingPathComponent("workpal", isDirectory: true)
-        let recipesDir = configDir.appendingPathComponent("recipes.d", isDirectory: true)
+        let recipesDir = configDir.appendingPathComponent("recipes.d", isDirectory: true).resolvingSymlinksInPath()
 
         return AppPaths(configDir: configDir, dataDir: dataDir, cacheDir: cacheDir, recipesDir: recipesDir)
     }
