@@ -1,0 +1,11 @@
+{
+  "id": "apps.moodboard-open",
+  "title": "Je veux m'inspirer",
+  "description": "Open moodboard in default browser",
+  "keywords": ["moodboard", "inspiration", "design"],
+  "tags": ["apps"],
+  "enabled": true,
+  "steps": [
+    { "run": "local.open", "target": "https://moodboard.example.com/" }
+  ]
+}
