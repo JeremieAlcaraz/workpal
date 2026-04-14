@@ -5,6 +5,7 @@ import Carbon
 final class CommandPalettePanel: NSPanel {
     var onCmdNumber: ((Int) -> Void)?
     var onToggleSidebar: (() -> Void)?
+    var onToggleLayout: (() -> Void)?
     var onCycleView: (() -> Void)?
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -48,6 +49,9 @@ final class CommandPalettePanel: NSPanel {
             case UInt16(kVK_ANSI_V):
                 onCycleView?()
                 return true
+            case UInt16(kVK_ANSI_L):
+                onToggleLayout?()
+                return true
             default:
                 break
             }
@@ -60,6 +64,10 @@ final class CommandPalettePanel: NSPanel {
             }
             if c == "v" {
                 onCycleView?()
+                return true
+            }
+            if c == "l" {
+                onToggleLayout?()
                 return true
             }
         }
@@ -80,10 +88,13 @@ final class DisplayBasedCommandPaletteController: NSObject {
     private let compactHeight: CGFloat = 80
     private let expandedWidth: CGFloat = 760
     private let expandedHeight: CGFloat = 420
+    private let browserExpandedWidth: CGFloat = 960
+    private let browserExpandedHeight: CGFloat = 500
 
     private var displayMode: DisplayMode = .collapsed
     private var hasExternalRecipes = false
     private var sidebarHidden = true
+    private var useBrowserLayout = false
     private let recipeRunner = LocalRecipeRunner()
 
     // MARK: - Init
@@ -92,13 +103,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
         super.init()
         composer = ComposerFactory.search(initialMode: .list)
         adapter = RecipeSearchDisplayAdapter()
-
-        composer.onItemSelected = { [weak self] item in
-            guard let displayItem = item as? DisplayItem else { return }
-            if let recipe = self?.adapter?.recipe(for: displayItem) {
-                self?.executeRecipe(recipe)
-            }
-        }
+        wireComposer()
     }
 
     // MARK: - Public API
@@ -107,7 +112,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
         panel = makePanel()
         print("[Display] Panel created")
 
-        if let layout = composer.layout as? SearchLayoutView {
+        if let layout = composer.layout as? SearchableLayoutProtocol {
             layout.onSearchTextChanged = { [weak self] query in
                 self?.applyFilter(query: query)
             }
@@ -135,7 +140,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
                 }
             }
             layout.addViewModeButtons(to: composer)
-            print("[Display] SearchLayoutView configured")
+            print("[Display] Layout configured: \(type(of: layout))")
         }
 
         if !hasExternalRecipes {
@@ -152,7 +157,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
             createRecipe(id: "4", title: "Table View", desc: "Switch to table view", tags: ["view"], risk: .safe),
         ]
         adapter.loadRecipes(samples)
-        if let layout = composer.layout as? SearchLayoutView {
+        if let layout = composer.layout as? SearchableLayoutProtocol {
             layout.setSources(["All", "Display", "View"])
             layout.setFilters(["Safe Only"])
         }
@@ -175,7 +180,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
     func setRecipes(_ recipes: [Recipe]) {
         hasExternalRecipes = !recipes.isEmpty
         adapter?.loadRecipes(recipes)
-        if let layout = composer.layout as? SearchLayoutView {
+        if let layout = composer.layout as? SearchableLayoutProtocol {
             layout.setSources(adapter?.availableSources ?? [])
             layout.setFilters(["Enabled", "Safe Only"])
         }
@@ -192,7 +197,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
 
     func openForTesting(query: String = "viewlab", viewMode: ViewMode? = nil) {
         open()
-        if let layout = composer.layout as? SearchLayoutView {
+        if let layout = composer.layout as? SearchableLayoutProtocol {
             layout.setSearchText(query)
         }
         applyFilter(query: query)
@@ -202,7 +207,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
     }
 
     func close() {
-        if let layout = composer.layout as? SearchLayoutView {
+        if let layout = composer.layout as? SearchableLayoutProtocol {
             layout.clearSearch()
         }
         adapter?.search(query: "")
@@ -224,9 +229,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
         }
         panel.makeKeyAndOrderFront(nil)
         panel.contentView?.layoutSubtreeIfNeeded()
-        if let layout = composer.layout as? SearchLayoutView {
-            print("[Display] open() - contentView frame: \(layout.contentView.frame)")
-            print("[Display] open() - containerView frame: \(layout.containerView.frame)")
+        if let layout = composer.layout as? SearchableLayoutProtocol {
             layout.focusSearch()
         }
     }
@@ -266,6 +269,9 @@ final class DisplayBasedCommandPaletteController: NSObject {
         }
         panel.onToggleSidebar = { [weak self] in
             self?.toggleSidebar()
+        }
+        panel.onToggleLayout = { [weak self] in
+            self?.toggleLayout()
         }
         panel.onCycleView = { [weak self] in
             self?.cycleView()
@@ -348,13 +354,16 @@ final class DisplayBasedCommandPaletteController: NSObject {
         displayMode = mode
 
         let isCompact = mode == .collapsed
-        if let layout = composer.layout as? SearchLayoutView {
+        if let layout = composer.layout as? SearchableLayoutProtocol {
             layout.setCompactMode(isCompact)
+        }
+        if let layout = composer.layout as? SearchLayoutView {
             layout.setSidebarHidden(sidebarHidden)
         }
 
-        let targetWidth = isCompact ? compactWidth : expandedWidth
-        let targetHeight = isCompact ? compactHeight : expandedHeight
+        let isBrowser = composer.layout is BrowserLayoutView
+        let targetWidth = isCompact ? compactWidth : (isBrowser ? browserExpandedWidth : expandedWidth)
+        let targetHeight = isCompact ? compactHeight : (isBrowser ? browserExpandedHeight : expandedHeight)
 
         if modeChanged {
             var frame = panel.frame
@@ -369,4 +378,44 @@ final class DisplayBasedCommandPaletteController: NSObject {
             panel.setFrame(frame, display: true, animate: false)
         }
     }
+
+    // MARK: - Composer wiring
+
+    private func wireComposer() {
+        composer.onItemSelected = { [weak self] item in
+            guard let displayItem = item as? DisplayItem else { return }
+            if let recipe = self?.adapter?.recipe(for: displayItem) {
+                self?.executeRecipe(recipe)
+            }
+        }
+        composer.onPreviewRequested = { [weak self] item in
+            guard let self,
+                  let browserLayout = self.composer.layout as? BrowserLayoutView,
+                  let displayItem = item as? DisplayItem else { return }
+            let content = self.adapter?.previewContent(for: displayItem) ?? ""
+            browserLayout.showDetail(title: displayItem.displayTitle, content: content)
+        }
+    }
+
+    // MARK: - Layout toggle
+
+    func toggleLayout() {
+        print("[Display] toggleLayout called, wasBrowser=\(composer.layout is BrowserLayoutView)")
+        let savedRecipes = adapter.recipes
+        useBrowserLayout.toggle()
+        panel?.orderOut(nil)
+        panel = nil
+        composer = useBrowserLayout
+            ? ComposerFactory.browser(initialMode: .list)
+            : ComposerFactory.search(initialMode: .list)
+        adapter = RecipeSearchDisplayAdapter()
+        wireComposer()
+        setup()
+        if !savedRecipes.isEmpty {
+            setRecipes(savedRecipes)
+        }
+        open()
+        print("[Display] toggleLayout done, isBrowser=\(composer.layout is BrowserLayoutView)")
+    }
+
 }

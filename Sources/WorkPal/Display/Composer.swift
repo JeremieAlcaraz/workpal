@@ -57,6 +57,11 @@ protocol DisplayComposer: AnyObject {
 
     /// Called when content state changes.
     var onStateChanged: ((ContentState) -> Void)? { get set }
+
+    /// Called when an item is highlighted/selected for preview (not activated).
+    /// Fired on keyboard navigation, auto-select on keystroke, and single click.
+    /// Distinct from onItemSelected which fires on activation (Enter/double-click).
+    var onPreviewRequested: ((any DisplayContent) -> Void)? { get set }
 }
 
 // MARK: - Default Implementations
@@ -86,6 +91,19 @@ enum ComposerFactory {
         }
         return composer
     }
+
+    /// Creates a display composer with BROWSER split layout.
+    static func browser(
+        initialMode: ViewMode = .list,
+        content: [any DisplayContent] = []
+    ) -> DefaultDisplayComposer {
+        let layout = BrowserLayoutView()
+        let composer = DefaultDisplayComposer(layout: layout, initialMode: initialMode)
+        if !content.isEmpty {
+            composer.pushContent(content)
+        }
+        return composer
+    }
 }
 
 // MARK: - Default Display Composer
@@ -109,6 +127,7 @@ final class DefaultDisplayComposer: DisplayComposer {
 
     var onItemSelected: ((any DisplayContent) -> Void)?
     var onStateChanged: ((ContentState) -> Void)?
+    var onPreviewRequested: ((any DisplayContent) -> Void)?
 
     // MARK: - Initialization
 
@@ -137,6 +156,9 @@ final class DefaultDisplayComposer: DisplayComposer {
             onStateChanged?(.empty)
         } else {
             currentView?.didSelectIndex(0)
+            if !newItems.isEmpty {
+                onPreviewRequested?(newItems[0])
+            }
             onStateChanged?(.loaded(count: newItems.count))
         }
     }
@@ -206,6 +228,9 @@ final class DefaultDisplayComposer: DisplayComposer {
         }
 
         view.didSelectIndex(next)
+        if next < items.count {
+            onPreviewRequested?(items[next])
+        }
     }
 
     func activateSelection() {
@@ -288,6 +313,8 @@ final class AnyDisplayComposer {
     var onItemSelected: ((any DisplayContent) -> Void)? {
         get { _onItemSelected }
     }
+
+    var onPreviewRequested: ((any DisplayContent) -> Void)?
 
     init<C: DisplayComposer>(_ composer: C) {
         _rootView = composer.rootView

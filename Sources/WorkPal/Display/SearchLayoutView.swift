@@ -478,3 +478,11 @@ final class NavigationPanelView: NSView {
         }
     }
 }
+
+// MARK: - SearchableLayoutProtocol
+
+extension SearchLayoutView: SearchableLayoutProtocol {
+    func setItemCount(_ count: Int) {
+        // SearchLayoutView does not display an item count — no-op.
+    }
+}

@@ -8,7 +8,7 @@ final class RecipeSearchDisplayAdapter {
     private let searchEngine: RecipeSearchEngine
 
     /// All available recipes (source data).
-    private var recipes: [Recipe] = []
+    private(set) var recipes: [Recipe] = []
 
     /// Current search results.
     private(set) var currentResults: [RecipeSearchResult] = []
@@ -131,5 +131,44 @@ extension RecipeSearchDisplayAdapter {
             case .danger: return "Danger"
             }
         }
+    }
+}
+
+
+// MARK: - Preview Content
+
+extension RecipeSearchDisplayAdapter {
+    /// Returns a text preview for the given display item.
+    /// Used by BrowserLayoutView's detail panel.
+    func previewContent(for item: any DisplayContent) -> String? {
+        guard let displayItem = item as? DisplayItem,
+              let recipe = recipe(for: displayItem) else { return nil }
+
+        var lines: [String] = []
+        lines.append(recipe.title)
+        lines.append(String(repeating: "─", count: min(recipe.title.count, 40)))
+        lines.append("")
+
+        if let desc = recipe.description, !desc.isEmpty {
+            lines.append(desc)
+            lines.append("")
+        }
+
+        if !recipe.tags.isEmpty {
+            lines.append("Tags: " + recipe.tags.joined(separator: ", "))
+        }
+
+        lines.append("Risk: " + recipe.risk.rawValue)
+        lines.append("")
+
+        if !recipe.steps.isEmpty {
+            lines.append("Steps:")
+            for (i, step) in recipe.steps.enumerated() {
+                let label = step.title ?? step.run
+                lines.append("  \(i + 1). \(label)")
+            }
+        }
+
+        return lines.joined(separator: "\n")
     }
 }

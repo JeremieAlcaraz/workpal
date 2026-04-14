@@ -47,6 +47,10 @@ protocol LayoutProtocol: AnyObject {
     /// Optional footer area for status bar or actions.
     var footerArea: NSView? { get }
 
+    /// Optional detail/preview area for split layouts.
+    /// Returns nil for layouts that do not support a detail panel.
+    var detailArea: NSView? { get }
+
     /// Updates the layout structure (add/remove areas).
     func buildLayout()
 }
@@ -213,4 +217,31 @@ extension LayoutProtocol {
 
     /// Returns true if this layout has a footer area.
     var hasFooter: Bool { footerArea != nil }
+
+    /// Returns true if this layout has a detail/preview area.
+    var hasDetail: Bool { detailArea != nil }
+
+    var detailArea: NSView? { nil }
+}
+
+
+// MARK: - Searchable Layout Protocol
+
+/// Shared interface for layouts that embed a search field.
+/// Both SearchLayoutView and BrowserLayoutView conform to this.
+protocol SearchableLayoutProtocol: AnyObject {
+    var onSearchTextChanged: ((String) -> Void)? { get set }
+    var onMoveSelection: ((Int) -> Void)? { get set }
+    var onActivateSelection: (() -> Void)? { get set }
+    var onEscapeRequested: (() -> Void)? { get set }
+    var onSourceSelected: ((String) -> Void)? { get set }
+    var onFilterToggled: ((String, Bool) -> Void)? { get set }
+    func setSources(_ sources: [String])
+    func setFilters(_ filters: [String])
+    func setSearchText(_ text: String)
+    func clearSearch()
+    func focusSearch()
+    func setCompactMode(_ compact: Bool)
+    func setItemCount(_ count: Int)
+    func addViewModeButtons(to composer: DefaultDisplayComposer)
 }
