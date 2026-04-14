@@ -3,9 +3,9 @@ import AppKit
 // MARK: - Browser Layout Constants
 
 private enum BrowserLayout {
-    static let leftPanelRatio: CGFloat = 0.40
+    static let leftPanelRatio: CGFloat = 0.50
     static let minLeftWidth: CGFloat = 200
-    static let minRightWidth: CGFloat = 280
+    static let minRightWidth: CGFloat = 200
     static let sectionLabelHeight: CGFloat = 28
     static let cornerRadius: CGFloat = 6
     static let panelPadding: CGFloat = 10
@@ -314,6 +314,16 @@ final class BrowserLayoutView: NSObject, LayoutProtocol {
             splitView.trailingAnchor.constraint(equalTo: containerView.trailingAnchor),
             splitView.bottomAnchor.constraint(equalTo: containerView.bottomAnchor),
         ])
+        // Set initial 50/50 split after layout pass resolves the actual width
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let w = self.splitView.bounds.width
+            guard w > 0 else { return }
+            self.splitView.setPosition(
+                (w * BrowserLayout.leftPanelRatio).rounded(),
+                ofDividerAt: 0
+            )
+        }
     }
 
     // MARK: - Factory helpers
