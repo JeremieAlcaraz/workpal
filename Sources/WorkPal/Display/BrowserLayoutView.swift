@@ -84,6 +84,7 @@ final class BrowserLayoutView: NSObject, LayoutProtocol {
     private let rightPane: NSView
 
     private var isCompactMode = false
+    private var initialSplitDone = false
 
     // MARK: - LayoutProtocol
 
@@ -314,16 +315,6 @@ final class BrowserLayoutView: NSObject, LayoutProtocol {
             splitView.trailingAnchor.constraint(equalTo: containerView.trailingAnchor),
             splitView.bottomAnchor.constraint(equalTo: containerView.bottomAnchor),
         ])
-        // Set initial 50/50 split after layout pass resolves the actual width
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            let w = self.splitView.bounds.width
-            guard w > 0 else { return }
-            self.splitView.setPosition(
-                (w * BrowserLayout.leftPanelRatio).rounded(),
-                ofDividerAt: 0
-            )
-        }
     }
 
     // MARK: - Factory helpers
@@ -424,6 +415,14 @@ extension BrowserLayoutView: NSSplitViewDelegate {
 
     func splitView(_ splitView: NSSplitView, shouldAdjustSizeOfSubview view: NSView) -> Bool {
         view === rightPane
+    }
+
+    func splitViewDidResizeSubviews(_ notification: Notification) {
+        guard !initialSplitDone else { return }
+        let w = splitView.bounds.width
+        guard w > 0 else { return }
+        initialSplitDone = true
+        splitView.setPosition((w * BrowserLayout.leftPanelRatio).rounded(), ofDividerAt: 0)
     }
 }
 
