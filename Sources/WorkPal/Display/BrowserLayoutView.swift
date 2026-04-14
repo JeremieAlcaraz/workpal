@@ -6,21 +6,25 @@ private enum BrowserLayout {
     static let leftPanelRatio: CGFloat = 0.40
     static let minLeftWidth: CGFloat = 200
     static let minRightWidth: CGFloat = 280
-    static let headerHeight: CGFloat = 48
-    static let sectionLabelHeight: CGFloat = 24
-    static let cornerRadius: CGFloat = 4
-    static let panelPadding: CGFloat = 8
+    static let sectionLabelHeight: CGFloat = 28
+    static let cornerRadius: CGFloat = 6
+    static let panelPadding: CGFloat = 10
+    static let labelCornerRadius: CGFloat = 4
 
-    // Panel header colors (dark terminal aesthetic)
-    static let filesHeaderColor   = NSColor(red: 0.90, green: 0.55, blue: 0.20, alpha: 1) // amber
-    static let resultsHeaderColor = NSColor(red: 0.30, green: 0.75, blue: 0.45, alpha: 1) // green
-    static let detailHeaderColor  = NSColor(red: 0.70, green: 0.45, blue: 0.90, alpha: 1) // purple
-    static let labelTextColor     = NSColor(red: 0.10, green: 0.10, blue: 0.12, alpha: 1) // near-black
-    static let backgroundColor    = NSColor(red: 0.07, green: 0.07, blue: 0.10, alpha: 1)
-    static let panelBorderColor   = NSColor(red: 0.25, green: 0.25, blue: 0.32, alpha: 1)
-    static let textColor          = NSColor(red: 0.85, green: 0.85, blue: 0.90, alpha: 1)
-    static let countColor         = NSColor(red: 0.50, green: 0.50, blue: 0.60, alpha: 1)
+    // Panel header colors (terminal aesthetic)
+    static let filesHeaderColor   = NSColor(red: 0.95, green: 0.45, blue: 0.45, alpha: 1) // coral/red
+    static let resultsHeaderColor = NSColor(red: 0.40, green: 0.85, blue: 0.50, alpha: 1) // green
+    static let detailHeaderColor  = NSColor(red: 0.75, green: 0.50, blue: 0.95, alpha: 1) // violet
+    static let labelTextColor     = NSColor(red: 0.08, green: 0.08, blue: 0.10, alpha: 1) // near-black
+    static let backgroundColor    = NSColor(red: 0.05, green: 0.05, blue: 0.08, alpha: 1) // very dark blue
+    static let panelBg            = NSColor(red: 0.08, green: 0.08, blue: 0.12, alpha: 1) // panel bg
+    static let listBorderColor    = NSColor(red: 0.20, green: 0.20, blue: 0.30, alpha: 1)
+    static let textColor          = NSColor(red: 0.82, green: 0.82, blue: 0.88, alpha: 1)
+    static let countColor         = NSColor(red: 0.45, green: 0.45, blue: 0.60, alpha: 1)
+    static let dividerColor       = NSColor(red: 0.18, green: 0.18, blue: 0.28, alpha: 1)
     static let monoFont           = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+    static let monoItalic         = NSFont(name: "SFMono-RegularItalic", size: 12)
+        ?? NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
 }
 
 // MARK: - Browser Layout View
@@ -28,13 +32,13 @@ private enum BrowserLayout {
 /// Split-panel layout: left = search + results list, right = item detail preview.
 ///
 /// Structure:
-/// ┌─────────────────────┬──────────────────────────────┐
-/// │ [Files]      20/20  │ [item title]                  │
-/// │ > _                 │                               │
-/// ├─────────────────────│  preview content...           │
-/// │ [Results]           │                               │
-/// │  • item             │                               │
-/// └─────────────────────┴──────────────────────────────┘
+/// ┌──────────────────────┬──────────────────────────────┐
+/// │      [ Files ]       │      [ Package.swift ]       │
+/// │ > _        126/126   │                               │
+/// ├──────────────────────│  preview content...           │
+/// │     [ Results ]      │                               │
+/// │  ⤷ item              │                               │
+/// └──────────────────────┴──────────────────────────────┘
 ///
 final class BrowserLayoutView: NSObject, LayoutProtocol {
     typealias ContentView = NSView
@@ -52,7 +56,6 @@ final class BrowserLayoutView: NSObject, LayoutProtocol {
 
     // MARK: - Layout areas
 
-    /// Root container embedded in the panel.
     let containerView: NSView
 
     /// Left bottom — where list/gallery/table views plug in.
@@ -70,6 +73,13 @@ final class BrowserLayoutView: NSObject, LayoutProtocol {
     private let countLabel: NSTextField
     private let resultsLabel: NSTextField
     private let detailTitleLabel: NSTextField
+
+    // Dividers
+    private let leftDivider: NSView
+    private let rightDivider: NSView
+
+    // List container with border
+    private let listContainer: NSView
 
     private let splitView: NSSplitView
     private let leftPane: NSView
@@ -94,17 +104,18 @@ final class BrowserLayoutView: NSObject, LayoutProtocol {
         leftPane = NSView()
         rightPane = NSView()
         splitView = NSSplitView()
+        listContainer = NSView()
 
-        // Search field
         searchField = NSTextField()
 
-        // Panel labels
         filesLabel = BrowserLayoutView.makePanelLabel("Files", color: BrowserLayout.filesHeaderColor)
         countLabel = BrowserLayoutView.makeCountLabel()
         resultsLabel = BrowserLayoutView.makePanelLabel("Results", color: BrowserLayout.resultsHeaderColor)
         detailTitleLabel = BrowserLayoutView.makePanelLabel("—", color: BrowserLayout.detailHeaderColor)
 
-        // Detail text view
+        leftDivider = BrowserLayoutView.makeDivider()
+        rightDivider = BrowserLayoutView.makeDivider()
+
         detailScrollView = NSScrollView()
         detailTextView = NSTextView()
 
@@ -115,7 +126,7 @@ final class BrowserLayoutView: NSObject, LayoutProtocol {
     }
 
     func buildLayout() {
-        // Constraints are applied in setupViews
+        // Constraints applied in setupViews
     }
 
     // MARK: - Private setup
@@ -139,14 +150,14 @@ final class BrowserLayoutView: NSObject, LayoutProtocol {
         splitView.delegate = self
         splitView.translatesAutoresizingMaskIntoConstraints = false
         splitView.wantsLayer = true
-        splitView.layer?.backgroundColor = BrowserLayout.backgroundColor.cgColor
+        splitView.layer?.backgroundColor = BrowserLayout.dividerColor.cgColor
 
         leftPane.wantsLayer = true
-        leftPane.layer?.backgroundColor = BrowserLayout.backgroundColor.cgColor
+        leftPane.layer?.backgroundColor = BrowserLayout.panelBg.cgColor
         leftPane.translatesAutoresizingMaskIntoConstraints = false
 
         rightPane.wantsLayer = true
-        rightPane.layer?.backgroundColor = BrowserLayout.backgroundColor.cgColor
+        rightPane.layer?.backgroundColor = BrowserLayout.panelBg.cgColor
         rightPane.translatesAutoresizingMaskIntoConstraints = false
 
         splitView.addArrangedSubview(leftPane)
@@ -155,73 +166,102 @@ final class BrowserLayoutView: NSObject, LayoutProtocol {
     }
 
     private func setupLeftPane() {
-        // Files header row
-        let filesRow = NSView()
-        filesRow.translatesAutoresizingMaskIntoConstraints = false
-
+        // Files header — centered label
         filesLabel.translatesAutoresizingMaskIntoConstraints = false
         countLabel.translatesAutoresizingMaskIntoConstraints = false
-        filesRow.addSubview(filesLabel)
-        filesRow.addSubview(countLabel)
 
-        // Results section label
+        // Results section label — centered
         resultsLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        // Content area (list plugs in here)
+        // Left dividers
+        leftDivider.translatesAutoresizingMaskIntoConstraints = false
+
+        // List container with border
+        listContainer.wantsLayer = true
+        listContainer.layer?.backgroundColor = BrowserLayout.backgroundColor.cgColor
+        listContainer.layer?.borderColor = BrowserLayout.listBorderColor.cgColor
+        listContainer.layer?.borderWidth = 1
+        listContainer.layer?.cornerRadius = BrowserLayout.cornerRadius
+        listContainer.translatesAutoresizingMaskIntoConstraints = false
+
         contentView.translatesAutoresizingMaskIntoConstraints = false
         contentView.wantsLayer = true
+        listContainer.addSubview(contentView)
 
-        leftPane.addSubview(filesRow)
+        leftPane.addSubview(filesLabel)
+        leftPane.addSubview(countLabel)
         leftPane.addSubview(searchField)
+        leftPane.addSubview(leftDivider)
         leftPane.addSubview(resultsLabel)
-        leftPane.addSubview(contentView)
+        leftPane.addSubview(listContainer)
+
+        let p = BrowserLayout.panelPadding
 
         NSLayoutConstraint.activate([
-            // Files header row
-            filesRow.topAnchor.constraint(equalTo: leftPane.topAnchor, constant: BrowserLayout.panelPadding),
-            filesRow.leadingAnchor.constraint(equalTo: leftPane.leadingAnchor, constant: BrowserLayout.panelPadding),
-            filesRow.trailingAnchor.constraint(equalTo: leftPane.trailingAnchor, constant: -BrowserLayout.panelPadding),
-            filesRow.heightAnchor.constraint(equalToConstant: BrowserLayout.sectionLabelHeight),
+            // Files label — centered horizontally
+            filesLabel.topAnchor.constraint(equalTo: leftPane.topAnchor, constant: p),
+            filesLabel.centerXAnchor.constraint(equalTo: leftPane.centerXAnchor),
+            filesLabel.heightAnchor.constraint(equalToConstant: BrowserLayout.sectionLabelHeight),
 
-            filesLabel.leadingAnchor.constraint(equalTo: filesRow.leadingAnchor),
-            filesLabel.centerYAnchor.constraint(equalTo: filesRow.centerYAnchor),
+            // Count label — trailing of Files row
+            countLabel.centerYAnchor.constraint(equalTo: filesLabel.centerYAnchor),
+            countLabel.trailingAnchor.constraint(equalTo: leftPane.trailingAnchor, constant: -p),
 
-            countLabel.trailingAnchor.constraint(equalTo: filesRow.trailingAnchor),
-            countLabel.centerYAnchor.constraint(equalTo: filesRow.centerYAnchor),
+            // Search field below Files label
+            searchField.topAnchor.constraint(equalTo: filesLabel.bottomAnchor, constant: 6),
+            searchField.leadingAnchor.constraint(equalTo: leftPane.leadingAnchor, constant: p),
+            searchField.trailingAnchor.constraint(equalTo: leftPane.trailingAnchor, constant: -p),
+            searchField.heightAnchor.constraint(equalToConstant: 22),
 
-            // Search field
-            searchField.topAnchor.constraint(equalTo: filesRow.bottomAnchor, constant: 4),
-            searchField.leadingAnchor.constraint(equalTo: leftPane.leadingAnchor, constant: BrowserLayout.panelPadding),
-            searchField.trailingAnchor.constraint(equalTo: leftPane.trailingAnchor, constant: -BrowserLayout.panelPadding),
-            searchField.heightAnchor.constraint(equalToConstant: 24),
+            // Divider
+            leftDivider.topAnchor.constraint(equalTo: searchField.bottomAnchor, constant: 8),
+            leftDivider.leadingAnchor.constraint(equalTo: leftPane.leadingAnchor, constant: p),
+            leftDivider.trailingAnchor.constraint(equalTo: leftPane.trailingAnchor, constant: -p),
+            leftDivider.heightAnchor.constraint(equalToConstant: 1),
 
-            // Results section label
-            resultsLabel.topAnchor.constraint(equalTo: searchField.bottomAnchor, constant: 6),
-            resultsLabel.leadingAnchor.constraint(equalTo: leftPane.leadingAnchor, constant: BrowserLayout.panelPadding),
+            // Results label — centered
+            resultsLabel.topAnchor.constraint(equalTo: leftDivider.bottomAnchor, constant: 8),
+            resultsLabel.centerXAnchor.constraint(equalTo: leftPane.centerXAnchor),
             resultsLabel.heightAnchor.constraint(equalToConstant: BrowserLayout.sectionLabelHeight),
 
-            // Content area fills the rest
-            contentView.topAnchor.constraint(equalTo: resultsLabel.bottomAnchor, constant: 4),
-            contentView.leadingAnchor.constraint(equalTo: leftPane.leadingAnchor),
-            contentView.trailingAnchor.constraint(equalTo: leftPane.trailingAnchor),
-            contentView.bottomAnchor.constraint(equalTo: leftPane.bottomAnchor),
+            // List container with border
+            listContainer.topAnchor.constraint(equalTo: resultsLabel.bottomAnchor, constant: 6),
+            listContainer.leadingAnchor.constraint(equalTo: leftPane.leadingAnchor, constant: p),
+            listContainer.trailingAnchor.constraint(equalTo: leftPane.trailingAnchor, constant: -p),
+            listContainer.bottomAnchor.constraint(equalTo: leftPane.bottomAnchor, constant: -p),
+
+            // Content fills list container
+            contentView.topAnchor.constraint(equalTo: listContainer.topAnchor),
+            contentView.leadingAnchor.constraint(equalTo: listContainer.leadingAnchor),
+            contentView.trailingAnchor.constraint(equalTo: listContainer.trailingAnchor),
+            contentView.bottomAnchor.constraint(equalTo: listContainer.bottomAnchor),
         ])
     }
 
     private func setupRightPane() {
         detailTitleLabel.translatesAutoresizingMaskIntoConstraints = false
         detailScrollView.translatesAutoresizingMaskIntoConstraints = false
+        rightDivider.translatesAutoresizingMaskIntoConstraints = false
 
         rightPane.addSubview(detailTitleLabel)
+        rightPane.addSubview(rightDivider)
         rightPane.addSubview(detailScrollView)
 
+        let p = BrowserLayout.panelPadding
+
         NSLayoutConstraint.activate([
-            detailTitleLabel.topAnchor.constraint(equalTo: rightPane.topAnchor, constant: BrowserLayout.panelPadding),
-            detailTitleLabel.leadingAnchor.constraint(equalTo: rightPane.leadingAnchor, constant: BrowserLayout.panelPadding),
-            detailTitleLabel.trailingAnchor.constraint(equalTo: rightPane.trailingAnchor, constant: -BrowserLayout.panelPadding),
+            // Title centered
+            detailTitleLabel.topAnchor.constraint(equalTo: rightPane.topAnchor, constant: p),
+            detailTitleLabel.centerXAnchor.constraint(equalTo: rightPane.centerXAnchor),
             detailTitleLabel.heightAnchor.constraint(equalToConstant: BrowserLayout.sectionLabelHeight),
 
-            detailScrollView.topAnchor.constraint(equalTo: detailTitleLabel.bottomAnchor, constant: 4),
+            // Divider under title
+            rightDivider.topAnchor.constraint(equalTo: detailTitleLabel.bottomAnchor, constant: 6),
+            rightDivider.leadingAnchor.constraint(equalTo: rightPane.leadingAnchor, constant: p),
+            rightDivider.trailingAnchor.constraint(equalTo: rightPane.trailingAnchor, constant: -p),
+            rightDivider.heightAnchor.constraint(equalToConstant: 1),
+
+            detailScrollView.topAnchor.constraint(equalTo: rightDivider.bottomAnchor, constant: 4),
             detailScrollView.leadingAnchor.constraint(equalTo: rightPane.leadingAnchor),
             detailScrollView.trailingAnchor.constraint(equalTo: rightPane.trailingAnchor),
             detailScrollView.bottomAnchor.constraint(equalTo: rightPane.bottomAnchor),
@@ -238,6 +278,16 @@ final class BrowserLayoutView: NSObject, LayoutProtocol {
         searchField.textColor = BrowserLayout.textColor
         searchField.focusRingType = .none
         searchField.delegate = self
+
+        if let cell = searchField.cell as? NSTextFieldCell {
+            cell.placeholderAttributedString = NSAttributedString(
+                string: "> ",
+                attributes: [
+                    .foregroundColor: BrowserLayout.countColor,
+                    .font: BrowserLayout.monoFont
+                ]
+            )
+        }
     }
 
     private func setupDetailView() {
@@ -251,7 +301,7 @@ final class BrowserLayoutView: NSObject, LayoutProtocol {
         detailTextView.drawsBackground = false
         detailTextView.textColor = BrowserLayout.textColor
         detailTextView.font = BrowserLayout.monoFont
-        detailTextView.textContainerInset = NSSize(width: 8, height: 8)
+        detailTextView.textContainerInset = NSSize(width: 12, height: 12)
         detailTextView.isVerticallyResizable = true
         detailTextView.isHorizontallyResizable = false
         detailTextView.autoresizingMask = [.width]
@@ -272,13 +322,14 @@ final class BrowserLayoutView: NSObject, LayoutProtocol {
 
     private static func makePanelLabel(_ title: String, color: NSColor) -> NSTextField {
         let label = NSTextField(labelWithString: " \(title) ")
-        label.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .semibold)
+        label.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .semibold)
         label.textColor = BrowserLayout.labelTextColor
         label.isBezeled = false
         label.drawsBackground = true
         label.backgroundColor = color
+        label.alignment = .center
         label.wantsLayer = true
-        label.layer?.cornerRadius = BrowserLayout.cornerRadius
+        label.layer?.cornerRadius = BrowserLayout.labelCornerRadius
         label.layer?.masksToBounds = true
         return label
     }
@@ -291,18 +342,20 @@ final class BrowserLayoutView: NSObject, LayoutProtocol {
         label.drawsBackground = false
         return label
     }
+
+    private static func makeDivider() -> NSView {
+        let v = NSView()
+        v.wantsLayer = true
+        v.layer?.backgroundColor = BrowserLayout.dividerColor.cgColor
+        return v
+    }
 }
 
 // MARK: - SearchableLayoutProtocol
 
 extension BrowserLayoutView: SearchableLayoutProtocol {
-    func setSources(_ sources: [String]) {
-        // Browser layout does not show source tabs — no-op for now.
-    }
-
-    func setFilters(_ filters: [String]) {
-        // Browser layout does not show filter checkboxes — no-op for now.
-    }
+    func setSources(_ sources: [String]) {}
+    func setFilters(_ filters: [String]) {}
 
     func setSearchText(_ text: String) {
         searchField.stringValue = text
@@ -318,39 +371,32 @@ extension BrowserLayoutView: SearchableLayoutProtocol {
 
     func setCompactMode(_ compact: Bool) {
         isCompactMode = compact
-        // In compact mode hide the detail pane and results area,
-        // but keep the search field visible.
         rightPane.isHidden = compact
-        contentView.isHidden = compact
+        listContainer.isHidden = compact
         resultsLabel.isHidden = compact
         countLabel.isHidden = compact
         filesLabel.isHidden = compact
+        leftDivider.isHidden = compact
     }
 
     func setItemCount(_ count: Int) {
-        // Update asynchronously to avoid NSTextField layout issues during view updates.
         DispatchQueue.main.async { [weak self] in
             self?.countLabel.stringValue = "\(count)/\(count)"
         }
     }
 
-    func addViewModeButtons(to composer: DefaultDisplayComposer) {
-        // Browser layout does not embed view-mode buttons in the header.
-    }
+    func addViewModeButtons(to composer: DefaultDisplayComposer) {}
 }
 
 // MARK: - Detail Panel
 
 extension BrowserLayoutView {
-    /// Updates the right panel with preview content for the given item title and text.
     func showDetail(title: String, content: String) {
         detailTitleLabel.stringValue = " \(title) "
         detailTextView.string = content
-        // Scroll to top on new content
         detailTextView.scrollToBeginningOfDocument(nil)
     }
 
-    /// Clears the detail panel.
     func clearDetail() {
         detailTitleLabel.stringValue = " — "
         detailTextView.string = ""
@@ -369,7 +415,6 @@ extension BrowserLayoutView: NSSplitViewDelegate {
     }
 
     func splitView(_ splitView: NSSplitView, shouldAdjustSizeOfSubview view: NSView) -> Bool {
-        // Right pane absorbs resize; left pane stays fixed.
         view === rightPane
     }
 }
