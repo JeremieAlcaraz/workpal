@@ -11,20 +11,18 @@ private enum BrowserLayout {
     static let panelPadding: CGFloat = 10
     static let labelCornerRadius: CGFloat = 4
 
-    // Panel header colors (terminal aesthetic)
-    static let filesHeaderColor   = NSColor(red: 0.95, green: 0.45, blue: 0.45, alpha: 1) // coral/red
-    static let resultsHeaderColor = NSColor(red: 0.40, green: 0.85, blue: 0.50, alpha: 1) // green
-    static let detailHeaderColor  = NSColor(red: 0.75, green: 0.50, blue: 0.95, alpha: 1) // violet
-    static let labelTextColor     = NSColor(red: 0.08, green: 0.08, blue: 0.10, alpha: 1) // near-black
-    static let backgroundColor    = NSColor(red: 0.05, green: 0.05, blue: 0.08, alpha: 1) // very dark blue
-    static let panelBg            = NSColor(red: 0.08, green: 0.08, blue: 0.12, alpha: 1) // panel bg
-    static let listBorderColor    = NSColor(red: 0.20, green: 0.20, blue: 0.30, alpha: 1)
-    static let textColor          = NSColor(red: 0.82, green: 0.82, blue: 0.88, alpha: 1)
-    static let countColor         = NSColor(red: 0.45, green: 0.45, blue: 0.60, alpha: 1)
-    static let dividerColor       = NSColor(red: 0.18, green: 0.18, blue: 0.28, alpha: 1)
+    // Panel header colors — Catppuccin Frappé tokens
+    static let filesHeaderColor   = CatppuccinFrappeTheme.rosewater
+    static let resultsHeaderColor = CatppuccinFrappeTheme.green
+    static let detailHeaderColor  = CatppuccinFrappeTheme.mauve
+    static let labelTextColor     = CatppuccinFrappeTheme.mantle
+    static let backgroundColor    = CatppuccinFrappeTheme.mantle
+    static let panelBg            = CatppuccinFrappeTheme.base
+    static let listBorderColor    = CatppuccinFrappeTheme.blue.withAlphaComponent(0.25)
+    static let textColor          = CatppuccinFrappeTheme.text
+    static let countColor         = CatppuccinFrappeTheme.subtext0
+    static let dividerColor       = CatppuccinFrappeTheme.blue.withAlphaComponent(0.20)
     static let monoFont           = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
-    static let monoItalic         = NSFont(name: "SFMono-RegularItalic", size: 12)
-        ?? NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
 }
 
 // MARK: - Browser Layout View
