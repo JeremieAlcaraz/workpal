@@ -35,6 +35,7 @@ final class GalleryDisplayView: NSObject, ViewProtocol {
     private var selectedIndices: Set<Int> = []
     private var layoutInvalidationTimer: Timer?
 
+    private var suppressSelectionCallback = false
     var onSelect: ((DisplayItem) -> Void)?
     var onRefresh: (() -> Void)?
     var onContextMenu: ((DisplayItem, NSPoint) -> Void)?
@@ -139,7 +140,7 @@ final class GalleryDisplayView: NSObject, ViewProtocol {
 
     func didSelectIndex(_ index: Int) {
         guard index >= 0, index < items.count else { return }
-
+        suppressSelectionCallback = true
         let indexPath = IndexPath(item: index, section: 0)
         collectionView.selectItems(at: [indexPath], scrollPosition: .centeredVertically)
         selectedIndices = [index]
@@ -190,6 +191,10 @@ extension GalleryDisplayView: NSCollectionViewDataSource {
 
 extension GalleryDisplayView: NSCollectionViewDelegate {
     func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) {
+        if suppressSelectionCallback {
+            suppressSelectionCallback = false
+            return
+        }
         guard let indexPath = indexPaths.first else { return }
         let index = indexPath.item
         selectedIndices = [index]

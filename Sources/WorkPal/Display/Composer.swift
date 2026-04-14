@@ -136,6 +136,7 @@ final class DefaultDisplayComposer: DisplayComposer {
         if newItems.isEmpty {
             onStateChanged?(.empty)
         } else {
+            currentView?.didSelectIndex(0)
             onStateChanged?(.loaded(count: newItems.count))
         }
     }
@@ -176,6 +177,7 @@ final class DefaultDisplayComposer: DisplayComposer {
         // Push current content to new view
         if !items.isEmpty {
             typeErasedSetContent(currentView, items: items)
+            currentView?.didSelectIndex(0)
         }
 
         currentViewMode = mode
