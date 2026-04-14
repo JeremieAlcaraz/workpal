@@ -83,7 +83,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
 
     private var displayMode: DisplayMode = .collapsed
     private var hasExternalRecipes = false
-    private var sidebarHidden = false
+    private var sidebarHidden = true
     private let recipeRunner = LocalRecipeRunner()
 
     // MARK: - Init
