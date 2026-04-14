@@ -29,7 +29,6 @@ final class SearchLayoutView: NSObject, LayoutProtocol {
     private var navigationWidthConstraint: NSLayoutConstraint?
     private var defaultNavigationWidth: CGFloat = SearchLayout.defaultNavigationWidth
     private var isCompactMode = false
-    private var isSidebarHidden = true
 
     var contentArea: NSView { contentView }
     var navigationArea: NSView? { navigationView }
@@ -265,22 +264,17 @@ final class SearchLayoutView: NSObject, LayoutProtocol {
         headerHeightConstraint?.isActive = true
         headerFillConstraint?.isActive = false
 
-        applySidebarVisibility()
         containerView.layoutSubtreeIfNeeded()
     }
 
     /// Hides/shows left sidebar while staying in expanded mode.
     func setSidebarHidden(_ hidden: Bool) {
-        isSidebarHidden = hidden
-        applySidebarVisibility()
+        let shouldHide = isCompactMode || hidden
+        navigationView.isHidden = shouldHide
+        navigationWidthConstraint?.constant = shouldHide ? 0 : defaultNavigationWidth
         containerView.layoutSubtreeIfNeeded()
     }
 
-    private func applySidebarVisibility() {
-        let shouldHideSidebar = isCompactMode || isSidebarHidden
-        navigationView.isHidden = shouldHideSidebar
-        navigationWidthConstraint?.constant = shouldHideSidebar ? 0 : defaultNavigationWidth
-    }
 }
 
 // MARK: - NSTextFieldDelegate
