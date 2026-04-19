@@ -45,9 +45,27 @@ func runnerThrowsForUnsupportedStep() throws {
     }
 }
 
+@Test
+func executionContextCarriesInputValues() throws {
+    let executor = FakeStepExecutor(supportedRun: "local.fake")
+    let runner = LocalRecipeRunner(executors: [executor])
+    let context = ExecutionContext(
+        recipeID: "test.recipe",
+        stepIndex: 1,
+        totalSteps: 1,
+        inputValues: ["tag": "sport", "scope": "today"]
+    )
+
+    try runner.executeStep(makeStep(run: "local.fake"), context: context)
+
+    #expect(executor.lastContext?.inputValues["tag"] == "sport")
+    #expect(executor.lastContext?.inputValues["scope"] == "today")
+}
+
 private final class FakeStepExecutor: StepExecutor {
     let supportedRun: String
     private(set) var executeCallCount = 0
+    private(set) var lastContext: ExecutionContext?
 
     init(supportedRun: String) {
         self.supportedRun = supportedRun
@@ -59,6 +77,7 @@ private final class FakeStepExecutor: StepExecutor {
 
     func execute(step: RecipeStep, context: ExecutionContext) throws {
         executeCallCount += 1
+        lastContext = context
     }
 }
 

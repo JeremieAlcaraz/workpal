@@ -6,6 +6,7 @@ struct ExecutionContext {
     let totalSteps: Int
     let defaultTimeoutMs: Int
     let startedAt: Date
+    let inputValues: [String: String]
     let metadata: [String: String]
 
     init(
@@ -14,6 +15,7 @@ struct ExecutionContext {
         totalSteps: Int,
         defaultTimeoutMs: Int = 5000,
         startedAt: Date = Date(),
+        inputValues: [String: String] = [:],
         metadata: [String: String] = [:]
     ) {
         self.recipeID = recipeID
@@ -21,6 +23,7 @@ struct ExecutionContext {
         self.totalSteps = totalSteps
         self.defaultTimeoutMs = defaultTimeoutMs
         self.startedAt = startedAt
+        self.inputValues = inputValues
         self.metadata = metadata
     }
 }

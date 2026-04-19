@@ -12,13 +12,13 @@ final class LocalRecipeRunner {
         self.executors = executors
     }
 
-    func run(recipe: Recipe) {
+    func run(recipe: Recipe, inputValues: [String: String] = [:]) {
         DispatchQueue.global(qos: .userInitiated).async {
-            self.runSync(recipe: recipe)
+            self.runSync(recipe: recipe, inputValues: inputValues)
         }
     }
 
-    private func runSync(recipe: Recipe) {
+    private func runSync(recipe: Recipe, inputValues: [String: String] = [:]) {
         Log.info("Running recipe: \(recipe.id)", module: "Engine")
 
         for (index, step) in recipe.steps.enumerated() {
@@ -27,7 +27,8 @@ final class LocalRecipeRunner {
             let context = ExecutionContext(
                 recipeID: recipe.id,
                 stepIndex: stepIndex,
-                totalSteps: recipe.steps.count
+                totalSteps: recipe.steps.count,
+                inputValues: inputValues
             )
 
             do {
