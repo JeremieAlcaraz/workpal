@@ -91,6 +91,39 @@ func runnerRendersStepPayloadWithInputValues() throws {
     #expect(rendered.body == "Scope=today")
 }
 
+@Test
+func runnerSurfacesMissingInputAsEngineError() throws {
+    let runner = LocalRecipeRunner(executors: [])
+    let step = RecipeStep(
+        run: "local.open",
+        cmd: nil,
+        cwd: nil,
+        timeoutMs: nil,
+        method: nil,
+        url: nil,
+        headers: nil,
+        json: nil,
+        target: "https://memos.example.com/?filter=tagSearch%3A{{urlencode:tag}}",
+        title: nil,
+        body: nil
+    )
+
+    do {
+        _ = try runner.renderStepPayload(step, inputValues: [:], stepIndex: 2)
+        Issue.record("Expected missingRecipeInput error")
+    } catch let error as EngineError {
+        switch error {
+        case .missingRecipeInput(let name, let stepIndex):
+            #expect(name == "tag")
+            #expect(stepIndex == 2)
+        default:
+            Issue.record("Expected .missingRecipeInput, got \(error.localizedDescription)")
+        }
+    } catch {
+        Issue.record("Expected EngineError, got \(error.localizedDescription)")
+    }
+}
+
 private final class FakeStepExecutor: StepExecutor {
     let supportedRun: String
     private(set) var executeCallCount = 0

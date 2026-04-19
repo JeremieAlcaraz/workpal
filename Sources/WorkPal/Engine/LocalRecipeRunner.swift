@@ -33,7 +33,7 @@ final class LocalRecipeRunner {
             )
 
             do {
-                let renderedStep = try renderStepPayload(step, inputValues: inputValues)
+                let renderedStep = try renderStepPayload(step, inputValues: inputValues, stepIndex: stepIndex)
                 try executeStep(renderedStep, context: context)
                 Log.info("Step \(label) succeeded: \(step.run)", module: "Engine")
             } catch {
@@ -57,20 +57,35 @@ final class LocalRecipeRunner {
         executors.first(where: { $0.canExecute(step: step) })
     }
 
-    func renderStepPayload(_ step: RecipeStep, inputValues: [String: String]) throws -> RecipeStep {
-        RecipeStep(
-            run: step.run,
-            cmd: try step.cmd.map { try $0.map { try templateRenderer.render($0, with: inputValues) } },
-            cwd: try renderOptional(step.cwd, with: inputValues),
-            timeoutMs: step.timeoutMs,
-            method: try renderOptional(step.method, with: inputValues),
-            url: try renderOptional(step.url, with: inputValues),
-            headers: try step.headers.map { try renderDictionary($0, with: inputValues) },
-            json: try step.json.map { try renderDictionary($0, with: inputValues) },
-            target: try renderOptional(step.target, with: inputValues),
-            title: try renderOptional(step.title, with: inputValues),
-            body: try renderOptional(step.body, with: inputValues)
-        )
+    func renderStepPayload(_ step: RecipeStep, inputValues: [String: String], stepIndex: Int = 0) throws -> RecipeStep {
+        do {
+            return RecipeStep(
+                run: step.run,
+                cmd: try step.cmd.map { try $0.map { try templateRenderer.render($0, with: inputValues) } },
+                cwd: try renderOptional(step.cwd, with: inputValues),
+                timeoutMs: step.timeoutMs,
+                method: try renderOptional(step.method, with: inputValues),
+                url: try renderOptional(step.url, with: inputValues),
+                headers: try step.headers.map { try renderDictionary($0, with: inputValues) },
+                json: try step.json.map { try renderDictionary($0, with: inputValues) },
+                target: try renderOptional(step.target, with: inputValues),
+                title: try renderOptional(step.title, with: inputValues),
+                body: try renderOptional(step.body, with: inputValues)
+            )
+        } catch let templateError as TemplateRenderError {
+            throw mapTemplateError(templateError, stepIndex: stepIndex)
+        }
+    }
+
+    private func mapTemplateError(_ error: TemplateRenderError, stepIndex: Int) -> EngineError {
+        switch error {
+        case .missingValue(let name):
+            return .missingRecipeInput(name: name, stepIndex: stepIndex)
+        case .invalidPlaceholder(let placeholder):
+            return .invalidTemplate(stepIndex: stepIndex, detail: "invalid placeholder `\(placeholder)`")
+        case .encodingFailed(let value):
+            return .invalidTemplate(stepIndex: stepIndex, detail: "failed to URL-encode value `\(value)`")
+        }
     }
 
     private func renderOptional(_ value: String?, with inputValues: [String: String]) throws -> String? {
