@@ -175,6 +175,81 @@ func validatorRejectsDuplicateInputNames() throws {
     }
 }
 
+@Test
+func validatorRejectsChoiceInputWithoutOptions() throws {
+    let validator = RecipeValidator()
+    let recipe = makeRecipe(
+        id: "apps.choice-no-options",
+        title: "Choice without options",
+        inputs: [makeInput(name: "scope", type: .choice, options: [])],
+        steps: [makeNotifyStep(title: "Done")]
+    )
+
+    do {
+        try validator.validate(recipe)
+        Issue.record("Expected invalidInput error")
+    } catch let error as RecipeValidationError {
+        switch error {
+        case .invalidInput(let name, _):
+            #expect(name == "scope")
+        default:
+            Issue.record("Expected .invalidInput, got \(error.localizedDescription)")
+        }
+    } catch {
+        Issue.record("Expected RecipeValidationError, got \(error.localizedDescription)")
+    }
+}
+
+@Test
+func validatorRejectsChoiceDefaultOutsideOptions() throws {
+    let validator = RecipeValidator()
+    let recipe = makeRecipe(
+        id: "apps.choice-invalid-default",
+        title: "Choice invalid default",
+        inputs: [makeInput(name: "scope", type: .choice, defaultValue: "all", options: ["today", "week"])],
+        steps: [makeNotifyStep(title: "Done")]
+    )
+
+    do {
+        try validator.validate(recipe)
+        Issue.record("Expected invalidInput error")
+    } catch let error as RecipeValidationError {
+        switch error {
+        case .invalidInput(let name, _):
+            #expect(name == "scope")
+        default:
+            Issue.record("Expected .invalidInput, got \(error.localizedDescription)")
+        }
+    } catch {
+        Issue.record("Expected RecipeValidationError, got \(error.localizedDescription)")
+    }
+}
+
+@Test
+func validatorRejectsRequiredInputWithEmptyDefault() throws {
+    let validator = RecipeValidator()
+    let recipe = makeRecipe(
+        id: "apps.required-empty-default",
+        title: "Required empty default",
+        inputs: [makeInput(name: "tag", required: true, defaultValue: "   ")],
+        steps: [makeNotifyStep(title: "Done")]
+    )
+
+    do {
+        try validator.validate(recipe)
+        Issue.record("Expected invalidInput error")
+    } catch let error as RecipeValidationError {
+        switch error {
+        case .invalidInput(let name, _):
+            #expect(name == "tag")
+        default:
+            Issue.record("Expected .invalidInput, got \(error.localizedDescription)")
+        }
+    } catch {
+        Issue.record("Expected RecipeValidationError, got \(error.localizedDescription)")
+    }
+}
+
 private func makeRecipe(id: String, title: String, inputs: [RecipeInput] = [], steps: [RecipeStep]) -> Recipe {
     Recipe(id: id, title: title, inputs: inputs, steps: steps)
 }
@@ -211,6 +286,12 @@ private func makeStep(run: String) -> RecipeStep {
     )
 }
 
-private func makeInput(name: String) -> RecipeInput {
-    RecipeInput(name: name, type: .string, required: false, defaultValue: nil, options: [])
+private func makeInput(
+    name: String,
+    type: RecipeInputType = .string,
+    required: Bool = false,
+    defaultValue: String? = nil,
+    options: [String] = []
+) -> RecipeInput {
+    RecipeInput(name: name, type: type, required: required, defaultValue: defaultValue, options: options)
 }

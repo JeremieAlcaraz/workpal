@@ -6,6 +6,7 @@ enum RecipeValidationError: LocalizedError {
     case emptySteps
     case tooManyInputs(count: Int, max: Int)
     case duplicateInputName(name: String)
+    case invalidInput(name: String, reason: String)
     case unknownRun(stepIndex: Int, run: String)
     case invalidStepPayload(stepIndex: Int, reason: String)
 
@@ -21,6 +22,8 @@ enum RecipeValidationError: LocalizedError {
             return "recipe.too_many_inputs: recipe defines \(count) inputs, maximum allowed is \(max)"
         case .duplicateInputName(let name):
             return "recipe.duplicate_input_name: duplicate recipe input name `\(name)`"
+        case .invalidInput(let name, let reason):
+            return "recipe.invalid_input: input `\(name)` \(reason)"
         case .unknownRun(let stepIndex, let run):
             return "step.unknown_run: step #\(stepIndex) uses unsupported run `\(run)`"
         case .invalidStepPayload(let stepIndex, let reason):
@@ -57,11 +60,45 @@ struct RecipeValidator {
 
         var seen = Set<String>()
         for input in inputs {
-            let normalized = input.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let trimmedName = input.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            let normalized = trimmedName.lowercased()
+
+            if trimmedName.isEmpty {
+                throw RecipeValidationError.invalidInput(name: input.name, reason: "requires non-empty `name`")
+            }
             if seen.contains(normalized) {
                 throw RecipeValidationError.duplicateInputName(name: input.name)
             }
             seen.insert(normalized)
+
+            try validateInputSemantics(input)
+        }
+    }
+
+    private func validateInputSemantics(_ input: RecipeInput) throws {
+        switch input.type {
+        case .choice:
+            guard !input.options.isEmpty else {
+                throw RecipeValidationError.invalidInput(name: input.name, reason: "of type `choice` requires non-empty `options`")
+            }
+
+            let normalizedOptions = input.options.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            if normalizedOptions.contains(where: { $0.isEmpty }) {
+                throw RecipeValidationError.invalidInput(name: input.name, reason: "contains an empty option")
+            }
+
+            if let defaultValue = input.defaultValue?.trimmingCharacters(in: .whitespacesAndNewlines), !defaultValue.isEmpty,
+               !normalizedOptions.contains(defaultValue) {
+                throw RecipeValidationError.invalidInput(name: input.name, reason: "default `\(defaultValue)` must exist in `options`")
+            }
+        default:
+            break
+        }
+
+        if input.required,
+           let defaultValue = input.defaultValue,
+           defaultValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            throw RecipeValidationError.invalidInput(name: input.name, reason: "is `required` and cannot use an empty `default`")
         }
     }
 
