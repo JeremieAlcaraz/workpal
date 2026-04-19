@@ -12,9 +12,20 @@ let package = Package(
             targets: ["WorkPal"]
         )
     ],
+    dependencies: [
+        .package(url: "https://github.com/apple/swift-testing.git", from: "0.12.0")
+    ],
     targets: [
         .executableTarget(
             name: "WorkPal"
+        ),
+        .testTarget(
+            name: "WorkPalTests",
+            dependencies: [
+                "WorkPal",
+                .product(name: "Testing", package: "swift-testing")
+            ],
+            path: "Tests/WorkPalTests"
         )
     ]
 )
