@@ -1,0 +1,11 @@
+{
+  "id": "apps.memos-open",
+  "title": "Je veux voir mes memos",
+  "description": "Ouvre Memos dans le navigateur par défaut",
+  "keywords": ["memos", "memo", "notes", "journal"],
+  "tags": ["apps"],
+  "enabled": true,
+  "steps": [
+    { "run": "local.open", "target": "https://memos.example.com/" }
+  ]
+}
