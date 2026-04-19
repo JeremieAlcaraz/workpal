@@ -96,6 +96,8 @@ final class DisplayBasedCommandPaletteController: NSObject {
     private var sidebarHidden = true
     private var useBrowserLayout = false
     private let recipeRunner = LocalRecipeRunner()
+    private var argumentsPanel: RecipeArgumentsPanelView?
+    private var argumentsPanelVisible = false
 
     // MARK: - Init
 
@@ -123,7 +125,20 @@ final class DisplayBasedCommandPaletteController: NSObject {
                 self?.composer.activateSelection()
             }
             layout.onEscapeRequested = { [weak self] in
-                self?.close()
+                guard let self else { return }
+                if self.argumentsPanelVisible {
+                    self.hideArgumentsPanel()
+                    self.focusSearchLine()
+                    return
+                }
+                self.close()
+            }
+            layout.onTabRequested = { [weak self] in
+                self?.openArgumentsPanelForSelectedRecipe()
+            }
+            layout.onBackTabRequested = { [weak self] in
+                self?.hideArgumentsPanel()
+                self?.focusSearchLine()
             }
             layout.onSourceSelected = { [weak self] source in
                 self?.adapter?.filterBySource(source)
@@ -212,6 +227,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
         }
         adapter?.search(query: "")
         composer.clearContent()
+        hideArgumentsPanel()
         applyMode(.collapsed, animated: false)
         panel?.orderOut(nil)
     }
@@ -286,11 +302,32 @@ final class DisplayBasedCommandPaletteController: NSObject {
         rootView.translatesAutoresizingMaskIntoConstraints = false
         hostView.addSubview(rootView)
 
+        let argumentsPanel = RecipeArgumentsPanelView()
+        argumentsPanel.translatesAutoresizingMaskIntoConstraints = false
+        argumentsPanel.isHidden = true
+        argumentsPanel.onSubmit = { [weak self] values in
+            self?.executeSelectedRecipeWith(values: values)
+        }
+        argumentsPanel.onCancel = { [weak self] in
+            self?.hideArgumentsPanel()
+            self?.focusSearchLine()
+        }
+        argumentsPanel.onBackTabFromFirstField = { [weak self] in
+            self?.hideArgumentsPanel()
+            self?.focusSearchLine()
+        }
+        hostView.addSubview(argumentsPanel)
+        self.argumentsPanel = argumentsPanel
+
         NSLayoutConstraint.activate([
             rootView.topAnchor.constraint(equalTo: hostView.topAnchor),
             rootView.leadingAnchor.constraint(equalTo: hostView.leadingAnchor),
             rootView.trailingAnchor.constraint(equalTo: hostView.trailingAnchor),
             rootView.bottomAnchor.constraint(equalTo: hostView.bottomAnchor),
+
+            argumentsPanel.leadingAnchor.constraint(equalTo: hostView.leadingAnchor, constant: 14),
+            argumentsPanel.trailingAnchor.constraint(equalTo: hostView.trailingAnchor, constant: -14),
+            argumentsPanel.bottomAnchor.constraint(equalTo: hostView.bottomAnchor, constant: -12)
         ])
 
         panel.contentView = hostView
@@ -306,6 +343,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
 
         if trimmed.isEmpty {
             composer.clearContent()
+            hideArgumentsPanel()
             applyMode(.collapsed, animated: true)
         } else {
             _ = adapter?.search(query: trimmed)
@@ -316,9 +354,9 @@ final class DisplayBasedCommandPaletteController: NSObject {
         }
     }
 
-    private func executeRecipe(_ recipe: Recipe) {
+    private func executeRecipe(_ recipe: Recipe, inputValues: [String: String] = [:]) {
         close()
-        recipeRunner.run(recipe: recipe)
+        recipeRunner.run(recipe: recipe, inputValues: inputValues)
     }
 
     private func toggleSidebar() {
@@ -390,11 +428,50 @@ final class DisplayBasedCommandPaletteController: NSObject {
         }
         composer.onPreviewRequested = { [weak self] item in
             guard let self,
-                  let browserLayout = self.composer.layout as? BrowserLayoutView,
                   let displayItem = item as? DisplayItem else { return }
-            let content = self.adapter?.previewContent(for: displayItem) ?? ""
-            browserLayout.showDetail(title: displayItem.displayTitle, content: content)
+
+            if self.argumentsPanelVisible {
+                self.argumentsPanel?.configure(for: displayItem.recipe)
+            }
+
+            if let browserLayout = self.composer.layout as? BrowserLayoutView {
+                let content = self.adapter?.previewContent(for: displayItem) ?? ""
+                browserLayout.showDetail(title: displayItem.displayTitle, content: content)
+            }
         }
+    }
+
+    private func selectedRecipe() -> Recipe? {
+        guard let displayItem = composer.selectedItem as? DisplayItem else { return nil }
+        return adapter.recipe(for: displayItem)
+    }
+
+    private func openArgumentsPanelForSelectedRecipe() {
+        guard let recipe = selectedRecipe(), !recipe.inputs.isEmpty else {
+            NSSound.beep()
+            return
+        }
+        argumentsPanelVisible = true
+        argumentsPanel?.configure(for: recipe)
+        argumentsPanel?.isHidden = false
+        applyMode(.expanded, animated: false)
+        argumentsPanel?.focusFirstField()
+    }
+
+    private func hideArgumentsPanel() {
+        argumentsPanelVisible = false
+        argumentsPanel?.isHidden = true
+    }
+
+    private func focusSearchLine() {
+        if let layout = composer.layout as? SearchableLayoutProtocol {
+            layout.focusSearch()
+        }
+    }
+
+    private func executeSelectedRecipeWith(values: [String: String]) {
+        guard let recipe = selectedRecipe() else { return }
+        executeRecipe(recipe, inputValues: values)
     }
 
     // MARK: - Layout toggle

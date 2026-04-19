@@ -234,6 +234,8 @@ protocol SearchableLayoutProtocol: AnyObject {
     var onMoveSelection: ((Int) -> Void)? { get set }
     var onActivateSelection: (() -> Void)? { get set }
     var onEscapeRequested: (() -> Void)? { get set }
+    var onTabRequested: (() -> Void)? { get set }
+    var onBackTabRequested: (() -> Void)? { get set }
     var onSourceSelected: ((String) -> Void)? { get set }
     var onFilterToggled: ((String, Bool) -> Void)? { get set }
     func setSources(_ sources: [String])

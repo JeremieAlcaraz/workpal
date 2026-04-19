@@ -49,6 +49,8 @@ final class BrowserLayoutView: NSObject, LayoutProtocol {
     var onMoveSelection: ((Int) -> Void)?
     var onActivateSelection: (() -> Void)?
     var onEscapeRequested: (() -> Void)?
+    var onTabRequested: (() -> Void)?
+    var onBackTabRequested: (() -> Void)?
     var onSourceSelected: ((String) -> Void)?
     var onFilterToggled: ((String, Bool) -> Void)?
 
@@ -447,6 +449,12 @@ extension BrowserLayoutView: NSTextFieldDelegate {
             return true
         case #selector(NSResponder.cancelOperation(_:)):
             onEscapeRequested?()
+            return true
+        case #selector(NSResponder.insertTab(_:)):
+            onTabRequested?()
+            return true
+        case #selector(NSResponder.insertBacktab(_:)):
+            onBackTabRequested?()
             return true
         default:
             return false

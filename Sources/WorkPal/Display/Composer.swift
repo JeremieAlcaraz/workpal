@@ -246,6 +246,13 @@ final class DefaultDisplayComposer: DisplayComposer {
         onItemSelected?(items[index])
     }
 
+    var selectedItem: (any DisplayContent)? {
+        guard !items.isEmpty else { return nil }
+        let index = currentView?.selectedIndex ?? 0
+        guard index >= 0 && index < items.count else { return nil }
+        return items[index]
+    }
+
     // MARK: - Private
 
     private func createView(for mode: ViewMode) -> any ViewProtocol {

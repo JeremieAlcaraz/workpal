@@ -3,6 +3,7 @@ import AppKit
 final class RecipeArgumentsPanelView: NSView {
     var onSubmit: (([String: String]) -> Void)?
     var onCancel: (() -> Void)?
+    var onBackTabFromFirstField: (() -> Void)?
     var onValuesChanged: (([String: String]) -> Void)?
 
     private let titleLabel: NSTextField = {
@@ -26,6 +27,7 @@ final class RecipeArgumentsPanelView: NSView {
 
     private var inputOrder: [String] = []
     private var fields: [String: NSTextField] = [:]
+    private var fieldsByIndex: [Int: NSTextField] = [:]
     private var errorLabels: [String: NSTextField] = [:]
 
     override init(frame frameRect: NSRect) {
@@ -103,6 +105,7 @@ final class RecipeArgumentsPanelView: NSView {
         }
         inputOrder.removeAll()
         fields.removeAll()
+        fieldsByIndex.removeAll()
         errorLabels.removeAll()
     }
 
@@ -140,6 +143,7 @@ final class RecipeArgumentsPanelView: NSView {
         field.widthAnchor.constraint(equalToConstant: 260).isActive = true
 
         fields[input.name] = field
+        fieldsByIndex[field.tag] = field
         errorLabels[input.name] = errorLabel
 
         stackView.addArrangedSubview(row)
@@ -171,6 +175,23 @@ extension RecipeArgumentsPanelView: NSTextFieldDelegate {
         }
         if commandSelector == #selector(NSResponder.cancelOperation(_:)) {
             onCancel?()
+            return true
+        }
+        if commandSelector == #selector(NSResponder.insertTab(_:)) {
+            guard let field = control as? NSTextField else { return false }
+            if let next = fieldsByIndex[field.tag + 1] {
+                window?.makeFirstResponder(next)
+                return true
+            }
+            return false
+        }
+        if commandSelector == #selector(NSResponder.insertBacktab(_:)) {
+            guard let field = control as? NSTextField else { return false }
+            if let previous = fieldsByIndex[field.tag - 1] {
+                window?.makeFirstResponder(previous)
+                return true
+            }
+            onBackTabFromFirstField?()
             return true
         }
         return false

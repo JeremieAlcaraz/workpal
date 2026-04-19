@@ -68,6 +68,12 @@ final class SearchLayoutView: NSObject, LayoutProtocol {
     /// Called when user presses Escape.
     var onEscapeRequested: (() -> Void)?
 
+    /// Called when user presses Tab from the search line.
+    var onTabRequested: (() -> Void)?
+
+    /// Called when user presses Shift+Tab to go back from argument fields.
+    var onBackTabRequested: (() -> Void)?
+
     // MARK: - Initialization
 
     override init() {
@@ -304,6 +310,14 @@ extension SearchLayoutView: NSTextFieldDelegate {
         }
         if commandSelector == #selector(NSResponder.cancelOperation(_:)) {
             onEscapeRequested?()
+            return true
+        }
+        if commandSelector == #selector(NSResponder.insertTab(_:)) {
+            onTabRequested?()
+            return true
+        }
+        if commandSelector == #selector(NSResponder.insertBacktab(_:)) {
+            onBackTabRequested?()
             return true
         }
         return false
