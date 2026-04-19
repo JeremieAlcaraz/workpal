@@ -2,6 +2,7 @@ import Foundation
 
 final class LocalRecipeRunner {
     private let executors: [any StepExecutor]
+    private let templateRenderer = TemplateRenderer()
 
     init(executors: [any StepExecutor] = [
         ShellStepExecutor(),
@@ -32,7 +33,8 @@ final class LocalRecipeRunner {
             )
 
             do {
-                try executeStep(step, context: context)
+                let renderedStep = try renderStepPayload(step, inputValues: inputValues)
+                try executeStep(renderedStep, context: context)
                 Log.info("Step \(label) succeeded: \(step.run)", module: "Engine")
             } catch {
                 Log.error("Step \(label) failed (\(step.run)): \(error.localizedDescription)", module: "Engine")
@@ -53,6 +55,37 @@ final class LocalRecipeRunner {
 
     func executor(for step: RecipeStep) -> (any StepExecutor)? {
         executors.first(where: { $0.canExecute(step: step) })
+    }
+
+    func renderStepPayload(_ step: RecipeStep, inputValues: [String: String]) throws -> RecipeStep {
+        RecipeStep(
+            run: step.run,
+            cmd: try step.cmd.map { try $0.map { try templateRenderer.render($0, with: inputValues) } },
+            cwd: try renderOptional(step.cwd, with: inputValues),
+            timeoutMs: step.timeoutMs,
+            method: try renderOptional(step.method, with: inputValues),
+            url: try renderOptional(step.url, with: inputValues),
+            headers: try step.headers.map { try renderDictionary($0, with: inputValues) },
+            json: try step.json.map { try renderDictionary($0, with: inputValues) },
+            target: try renderOptional(step.target, with: inputValues),
+            title: try renderOptional(step.title, with: inputValues),
+            body: try renderOptional(step.body, with: inputValues)
+        )
+    }
+
+    private func renderOptional(_ value: String?, with inputValues: [String: String]) throws -> String? {
+        guard let value else { return nil }
+        return try templateRenderer.render(value, with: inputValues)
+    }
+
+    private func renderDictionary(_ value: [String: String], with inputValues: [String: String]) throws -> [String: String] {
+        var rendered: [String: String] = [:]
+        for (key, item) in value {
+            let renderedKey = try templateRenderer.render(key, with: inputValues)
+            let renderedValue = try templateRenderer.render(item, with: inputValues)
+            rendered[renderedKey] = renderedValue
+        }
+        return rendered
     }
 
 }

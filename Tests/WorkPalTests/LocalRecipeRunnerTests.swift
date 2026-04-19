@@ -62,6 +62,35 @@ func executionContextCarriesInputValues() throws {
     #expect(executor.lastContext?.inputValues["scope"] == "today")
 }
 
+@Test
+func runnerRendersStepPayloadWithInputValues() throws {
+    let runner = LocalRecipeRunner(executors: [])
+    let step = RecipeStep(
+        run: "local.open",
+        cmd: ["echo", "{{tag}}"],
+        cwd: "/tmp/{{scope}}",
+        timeoutMs: 5000,
+        method: "GET",
+        url: "https://api.test/{{scope}}",
+        headers: ["X-Tag": "{{tag}}"],
+        json: ["tag": "{{urlencode:tag}}"],
+        target: "https://memos.example.com/?filter=tagSearch%3A{{urlencode:tag}}",
+        title: "Open {{tag}}",
+        body: "Scope={{scope}}"
+    )
+
+    let rendered = try runner.renderStepPayload(step, inputValues: ["tag": "sport & santé", "scope": "today"])
+
+    #expect(rendered.cmd?[1] == "sport & santé")
+    #expect(rendered.cwd == "/tmp/today")
+    #expect(rendered.url == "https://api.test/today")
+    #expect(rendered.headers?["X-Tag"] == "sport & santé")
+    #expect(rendered.json?["tag"] == "sport%20%26%20sant%C3%A9")
+    #expect(rendered.target == "https://memos.example.com/?filter=tagSearch%3Asport%20%26%20sant%C3%A9")
+    #expect(rendered.title == "Open sport & santé")
+    #expect(rendered.body == "Scope=today")
+}
+
 private final class FakeStepExecutor: StepExecutor {
     let supportedRun: String
     private(set) var executeCallCount = 0
