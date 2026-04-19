@@ -57,6 +57,9 @@ protocol ViewProtocol: AnyObject {
     /// Returns current selection index.
     /// Returns nil if no selection.
     var selectedIndex: Int? { get }
+
+    /// Returns selected item frame in the view coordinate space when available.
+    var selectedItemFrameInView: NSRect? { get }
 }
 
 // MARK: - View Mode Identifiers
@@ -112,6 +115,10 @@ extension ViewProtocol {
 
     /// Default implementation: no selection.
     var selectedIndex: Int? {
+        nil
+    }
+
+    var selectedItemFrameInView: NSRect? {
         nil
     }
 }

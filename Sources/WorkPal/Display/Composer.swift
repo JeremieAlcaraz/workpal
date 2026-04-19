@@ -253,6 +253,11 @@ final class DefaultDisplayComposer: DisplayComposer {
         return items[index]
     }
 
+    var selectedItemFrameInRootView: NSRect? {
+        guard let currentView, let frame = currentView.selectedItemFrameInView else { return nil }
+        return currentView.view.convert(frame, to: rootView)
+    }
+
     // MARK: - Private
 
     private func createView(for mode: ViewMode) -> any ViewProtocol {

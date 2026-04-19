@@ -131,6 +131,14 @@ final class ListDisplayView: NSObject, ViewProtocol {
     var selectedIndex: Int? {
         currentIndex
     }
+
+    var selectedItemFrameInView: NSRect? {
+        guard let index = currentIndex else { return nil }
+        let indexPath = IndexPath(item: index, section: 0)
+        guard let attributes = collectionView.layoutAttributesForItem(at: indexPath) else { return nil }
+        let frameInCollection = attributes.frame
+        return collectionView.convert(frameInCollection, to: scrollView)
+    }
 }
 
 // MARK: - NSCollectionViewDataSource

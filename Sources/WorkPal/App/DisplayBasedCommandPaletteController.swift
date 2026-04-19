@@ -98,6 +98,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
     private let recipeRunner = LocalRecipeRunner()
     private var argumentsPanel: RecipeArgumentsPanelView?
     private var argumentsPanelVisible = false
+    private var argumentsPanelTopConstraint: NSLayoutConstraint?
 
     // MARK: - Init
 
@@ -324,6 +325,9 @@ final class DisplayBasedCommandPaletteController: NSObject {
         hostView.addSubview(argumentsPanel)
         self.argumentsPanel = argumentsPanel
 
+        let argumentsTop = argumentsPanel.topAnchor.constraint(equalTo: hostView.topAnchor, constant: 220)
+        self.argumentsPanelTopConstraint = argumentsTop
+
         NSLayoutConstraint.activate([
             rootView.topAnchor.constraint(equalTo: hostView.topAnchor),
             rootView.leadingAnchor.constraint(equalTo: hostView.leadingAnchor),
@@ -332,7 +336,8 @@ final class DisplayBasedCommandPaletteController: NSObject {
 
             argumentsPanel.leadingAnchor.constraint(equalTo: hostView.leadingAnchor, constant: 14),
             argumentsPanel.trailingAnchor.constraint(equalTo: hostView.trailingAnchor, constant: -14),
-            argumentsPanel.bottomAnchor.constraint(equalTo: hostView.bottomAnchor, constant: -12)
+            argumentsTop,
+            argumentsPanel.bottomAnchor.constraint(lessThanOrEqualTo: hostView.bottomAnchor, constant: -8)
         ])
 
         panel.contentView = hostView
@@ -421,6 +426,10 @@ final class DisplayBasedCommandPaletteController: NSObject {
 
             panel.setFrame(frame, display: true, animate: false)
         }
+
+        if argumentsPanelVisible {
+            positionArgumentsPanelInline()
+        }
     }
 
     // MARK: - Composer wiring
@@ -459,6 +468,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
         argumentsPanel?.configure(for: recipe)
         argumentsPanel?.isHidden = false
         applyMode(.expanded, animated: false)
+        positionArgumentsPanelInline()
         argumentsPanel?.focusFirstField()
     }
 
@@ -471,11 +481,34 @@ final class DisplayBasedCommandPaletteController: NSObject {
         argumentsPanel?.configure(for: recipe)
         argumentsPanel?.isHidden = false
         applyMode(.expanded, animated: false)
+        positionArgumentsPanelInline()
     }
 
     private func hideArgumentsPanel() {
         argumentsPanelVisible = false
         argumentsPanel?.isHidden = true
+    }
+
+    private func positionArgumentsPanelInline() {
+        guard argumentsPanelVisible,
+              let hostView = panel?.contentView,
+              let rootView = panel?.contentView?.subviews.first,
+              let argsPanel = argumentsPanel else { return }
+
+        hostView.layoutSubtreeIfNeeded()
+        argsPanel.layoutSubtreeIfNeeded()
+
+        let panelHeight = max(84, argsPanel.fittingSize.height)
+        let hostHeight = hostView.bounds.height
+
+        if let selectedFrameInRoot = composer.selectedItemFrameInRootView {
+            let selectedFrame = rootView.convert(selectedFrameInRoot, to: hostView)
+            let desiredBottom = max(8, selectedFrame.minY - panelHeight - 6)
+            let desiredTop = desiredBottom + panelHeight
+            argumentsPanelTopConstraint?.constant = max(8, hostHeight - desiredTop)
+        } else {
+            argumentsPanelTopConstraint?.constant = max(8, hostHeight - panelHeight - 12)
+        }
     }
 
     private func focusSearchLine() {
