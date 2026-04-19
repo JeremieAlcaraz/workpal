@@ -231,6 +231,18 @@ final class ListItemView: NSCollectionViewItem {
         return imageView
     }()
 
+    private let argumentCountBadge: NSTextField = {
+        let label = NSTextField(labelWithString: "")
+        label.font = .systemFont(ofSize: 10, weight: .semibold)
+        label.textColor = .secondaryLabelColor
+        label.alignment = .center
+        label.wantsLayer = true
+        label.layer?.cornerRadius = 8
+        label.layer?.backgroundColor = NSColor.quaternaryLabelColor.withAlphaComponent(0.2).cgColor
+        label.isHidden = true
+        return label
+    }()
+
     private let stackView: NSStackView = {
         let stack = NSStackView()
         stack.orientation = .horizontal
@@ -244,6 +256,14 @@ final class ListItemView: NSCollectionViewItem {
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 2
+        return stack
+    }()
+
+    private let rightStackView: NSStackView = {
+        let stack = NSStackView()
+        stack.orientation = .horizontal
+        stack.alignment = .centerY
+        stack.spacing = 6
         return stack
     }()
 
@@ -269,10 +289,10 @@ final class ListItemView: NSCollectionViewItem {
         textStackView.addArrangedSubview(subtitleLabel)
         stackView.addArrangedSubview(textStackView)
 
-        // Risk indicator on the right (flexible space)
-        let riskContainer = NSView()
-        riskContainer.addSubview(riskIndicator)
-        stackView.addArrangedSubview(riskContainer)
+        // Right side metadata (arguments badge + risk)
+        rightStackView.addArrangedSubview(argumentCountBadge)
+        rightStackView.addArrangedSubview(riskIndicator)
+        stackView.addArrangedSubview(rightStackView)
 
         // Set fixed sizes
         iconView.translatesAutoresizingMaskIntoConstraints = false
@@ -282,9 +302,12 @@ final class ListItemView: NSCollectionViewItem {
         ])
 
         riskIndicator.translatesAutoresizingMaskIntoConstraints = false
+        argumentCountBadge.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             riskIndicator.widthAnchor.constraint(equalToConstant: 16),
-            riskIndicator.heightAnchor.constraint(equalToConstant: 16)
+            riskIndicator.heightAnchor.constraint(equalToConstant: 16),
+            argumentCountBadge.widthAnchor.constraint(greaterThanOrEqualToConstant: 16),
+            argumentCountBadge.heightAnchor.constraint(equalToConstant: 16)
         ])
 
         // Layout container and stack
@@ -312,6 +335,14 @@ final class ListItemView: NSCollectionViewItem {
 
         if let image = NSImage(systemSymbolName: item.displayIconName, accessibilityDescription: item.displayTitle) {
             iconView.image = image
+        }
+
+        let argumentsCount = item.recipe.inputs.count
+        if argumentsCount > 0 {
+            argumentCountBadge.stringValue = "\(argumentsCount)"
+            argumentCountBadge.isHidden = false
+        } else {
+            argumentCountBadge.isHidden = true
         }
 
         // Configure risk indicator
