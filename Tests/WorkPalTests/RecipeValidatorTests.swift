@@ -99,8 +99,84 @@ func validatorRejectsInvalidShellPayload() throws {
     }
 }
 
-private func makeRecipe(id: String, title: String, steps: [RecipeStep]) -> Recipe {
-    Recipe(id: id, title: title, steps: steps)
+@Test
+func validatorAcceptsUpToThreeInputs() throws {
+    let validator = RecipeValidator()
+    let recipe = makeRecipe(
+        id: "apps.memos-open",
+        title: "Je veux voir mes memos",
+        inputs: [
+            makeInput(name: "tag"),
+            makeInput(name: "scope"),
+            makeInput(name: "sort")
+        ],
+        steps: [makeNotifyStep(title: "Done")]
+    )
+
+    try validator.validate(recipe)
+}
+
+@Test
+func validatorRejectsMoreThanThreeInputs() throws {
+    let validator = RecipeValidator()
+    let recipe = makeRecipe(
+        id: "apps.too-many-inputs",
+        title: "Too many",
+        inputs: [
+            makeInput(name: "a"),
+            makeInput(name: "b"),
+            makeInput(name: "c"),
+            makeInput(name: "d")
+        ],
+        steps: [makeNotifyStep(title: "Done")]
+    )
+
+    do {
+        try validator.validate(recipe)
+        Issue.record("Expected tooManyInputs error")
+    } catch let error as RecipeValidationError {
+        switch error {
+        case .tooManyInputs(let count, let max):
+            #expect(count == 4)
+            #expect(max == 3)
+        default:
+            Issue.record("Expected .tooManyInputs, got \(error.localizedDescription)")
+        }
+    } catch {
+        Issue.record("Expected RecipeValidationError, got \(error.localizedDescription)")
+    }
+}
+
+@Test
+func validatorRejectsDuplicateInputNames() throws {
+    let validator = RecipeValidator()
+    let recipe = makeRecipe(
+        id: "apps.duplicate-inputs",
+        title: "Duplicate inputs",
+        inputs: [
+            makeInput(name: "tag"),
+            makeInput(name: "Tag")
+        ],
+        steps: [makeNotifyStep(title: "Done")]
+    )
+
+    do {
+        try validator.validate(recipe)
+        Issue.record("Expected duplicateInputName error")
+    } catch let error as RecipeValidationError {
+        switch error {
+        case .duplicateInputName(let name):
+            #expect(name == "Tag")
+        default:
+            Issue.record("Expected .duplicateInputName, got \(error.localizedDescription)")
+        }
+    } catch {
+        Issue.record("Expected RecipeValidationError, got \(error.localizedDescription)")
+    }
+}
+
+private func makeRecipe(id: String, title: String, inputs: [RecipeInput] = [], steps: [RecipeStep]) -> Recipe {
+    Recipe(id: id, title: title, inputs: inputs, steps: steps)
 }
 
 private func makeNotifyStep(title: String) -> RecipeStep {
@@ -133,4 +209,8 @@ private func makeStep(run: String) -> RecipeStep {
         title: nil,
         body: nil
     )
+}
+
+private func makeInput(name: String) -> RecipeInput {
+    RecipeInput(name: name, type: .string, required: false, defaultValue: nil, options: [])
 }

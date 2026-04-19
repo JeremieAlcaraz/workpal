@@ -4,6 +4,8 @@ enum RecipeValidationError: LocalizedError {
     case missingID
     case missingTitle
     case emptySteps
+    case tooManyInputs(count: Int, max: Int)
+    case duplicateInputName(name: String)
     case unknownRun(stepIndex: Int, run: String)
     case invalidStepPayload(stepIndex: Int, reason: String)
 
@@ -15,6 +17,10 @@ enum RecipeValidationError: LocalizedError {
             return "recipe.missing_title: recipe `title` must be non-empty"
         case .emptySteps:
             return "recipe.empty_steps: recipe must contain at least one step"
+        case .tooManyInputs(let count, let max):
+            return "recipe.too_many_inputs: recipe defines \(count) inputs, maximum allowed is \(max)"
+        case .duplicateInputName(let name):
+            return "recipe.duplicate_input_name: duplicate recipe input name `\(name)`"
         case .unknownRun(let stepIndex, let run):
             return "step.unknown_run: step #\(stepIndex) uses unsupported run `\(run)`"
         case .invalidStepPayload(let stepIndex, let reason):
@@ -24,6 +30,8 @@ enum RecipeValidationError: LocalizedError {
 }
 
 struct RecipeValidator {
+    private let maxInputs = 3
+
     func validate(_ recipe: Recipe) throws {
         if recipe.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             throw RecipeValidationError.missingID
@@ -35,8 +43,25 @@ struct RecipeValidator {
             throw RecipeValidationError.emptySteps
         }
 
+        try validateInputs(recipe.inputs)
+
         for (index, step) in recipe.steps.enumerated() {
             try validate(step: step, index: index + 1)
+        }
+    }
+
+    private func validateInputs(_ inputs: [RecipeInput]) throws {
+        if inputs.count > maxInputs {
+            throw RecipeValidationError.tooManyInputs(count: inputs.count, max: maxInputs)
+        }
+
+        var seen = Set<String>()
+        for input in inputs {
+            let normalized = input.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if seen.contains(normalized) {
+                throw RecipeValidationError.duplicateInputName(name: input.name)
+            }
+            seen.insert(normalized)
         }
     }
 
