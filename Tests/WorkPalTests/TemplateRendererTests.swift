@@ -45,6 +45,23 @@ func templateRendererRejectsMissingValue() throws {
 }
 
 @Test
+func templateRendererRendersOptionalQueryFilter() throws {
+    let renderer = TemplateRenderer()
+
+    let withTag = try renderer.render(
+        "https://memos.example.com/{{query:tag:?filter=tagSearch%3A}}",
+        with: ["tag": "sport"]
+    )
+    #expect(withTag == "https://memos.example.com/?filter=tagSearch%3Asport")
+
+    let withoutTag = try renderer.render(
+        "https://memos.example.com/{{query:tag:?filter=tagSearch%3A}}",
+        with: ["tag": "   "]
+    )
+    #expect(withoutTag == "https://memos.example.com/")
+}
+
+@Test
 func templateRendererRejectsUnsupportedFilter() throws {
     let renderer = TemplateRenderer()
 

@@ -355,8 +355,9 @@ final class DisplayBasedCommandPaletteController: NSObject {
     }
 
     private func executeRecipe(_ recipe: Recipe, inputValues: [String: String] = [:]) {
+        let resolvedInputValues = resolveInputValues(for: recipe, overrides: inputValues)
         close()
-        recipeRunner.run(recipe: recipe, inputValues: inputValues)
+        recipeRunner.run(recipe: recipe, inputValues: resolvedInputValues)
     }
 
     private func toggleSidebar() {
@@ -471,7 +472,43 @@ final class DisplayBasedCommandPaletteController: NSObject {
 
     private func executeSelectedRecipeWith(values: [String: String]) {
         guard let recipe = selectedRecipe() else { return }
-        executeRecipe(recipe, inputValues: values)
+
+        let resolved = resolveInputValues(for: recipe, overrides: values)
+        let requiredInputs = recipe.inputs.filter { $0.required }
+
+        var hasError = false
+        for input in recipe.inputs.prefix(3) {
+            argumentsPanel?.setError(for: input.name, message: nil)
+        }
+
+        for input in requiredInputs {
+            let value = resolved[input.name]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if value.isEmpty {
+                argumentsPanel?.setError(for: input.name, message: "Required")
+                hasError = true
+            }
+        }
+
+        if hasError {
+            NSSound.beep()
+            return
+        }
+
+        executeRecipe(recipe, inputValues: resolved)
+    }
+
+    private func resolveInputValues(for recipe: Recipe, overrides: [String: String]) -> [String: String] {
+        var values: [String: String] = [:]
+
+        for input in recipe.inputs {
+            values[input.name] = input.defaultValue ?? ""
+        }
+
+        for (key, value) in overrides {
+            values[key] = value
+        }
+
+        return values
     }
 
     // MARK: - Layout toggle

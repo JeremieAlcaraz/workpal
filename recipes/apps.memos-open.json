@@ -1,11 +1,14 @@
 {
   "id": "apps.memos-open",
   "title": "Je veux voir mes memos",
-  "description": "Ouvre Memos dans le navigateur par défaut",
+  "description": "Ouvre Memos dans le navigateur par défaut (optionnellement filtré par tag)",
   "keywords": ["memos", "memo", "notes", "journal"],
   "tags": ["apps"],
   "enabled": true,
+  "inputs": [
+    { "name": "tag", "type": "string", "required": false, "default": "", "options": [] }
+  ],
   "steps": [
-    { "run": "local.open", "target": "https://memos.example.com/" }
+    { "run": "local.open", "target": "https://memos.example.com/{{query:tag:?filter=tagSearch%3A}}" }
   ]
 }

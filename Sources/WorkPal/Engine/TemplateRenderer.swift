@@ -46,7 +46,7 @@ struct TemplateRenderer {
             throw TemplateRenderError.invalidPlaceholder(token)
         }
 
-        let parts = token.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+        let parts = token.split(separator: ":", omittingEmptySubsequences: false)
 
         if parts.count == 1 {
             let key = String(parts[0]).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -60,21 +60,41 @@ struct TemplateRenderer {
         }
 
         let filter = String(parts[0]).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let key = String(parts[1]).trimmingCharacters(in: .whitespacesAndNewlines)
-
-        guard !key.isEmpty else {
-            throw TemplateRenderError.invalidPlaceholder(token)
-        }
-        guard let value = values[key] else {
-            throw TemplateRenderError.missingValue(key)
-        }
 
         switch filter {
         case "urlencode":
+            guard parts.count == 2 else { throw TemplateRenderError.invalidPlaceholder(token) }
+            let key = String(parts[1]).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !key.isEmpty else {
+                throw TemplateRenderError.invalidPlaceholder(token)
+            }
+            guard let value = values[key] else {
+                throw TemplateRenderError.missingValue(key)
+            }
             guard let encoded = value.addingPercentEncoding(withAllowedCharacters: urlValueAllowedCharacters) else {
                 throw TemplateRenderError.encodingFailed(value)
             }
             return encoded
+
+        case "query":
+            // Syntax: {{query:<name>:<prefix>}}
+            // Returns empty string when value is missing/empty, otherwise prefix + urlEncoded(value).
+            guard parts.count >= 3 else { throw TemplateRenderError.invalidPlaceholder(token) }
+            let key = String(parts[1]).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !key.isEmpty else {
+                throw TemplateRenderError.invalidPlaceholder(token)
+            }
+
+            let prefix = parts.dropFirst(2).joined(separator: ":")
+            let value = values[key]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if value.isEmpty {
+                return ""
+            }
+            guard let encoded = value.addingPercentEncoding(withAllowedCharacters: urlValueAllowedCharacters) else {
+                throw TemplateRenderError.encodingFailed(value)
+            }
+            return "\(prefix)\(encoded)"
+
         default:
             throw TemplateRenderError.invalidPlaceholder(token)
         }
