@@ -134,7 +134,12 @@ final class DisplayBasedCommandPaletteController: NSObject {
                 self.close()
             }
             layout.onTabRequested = { [weak self] in
-                self?.openArgumentsPanelForSelectedRecipe()
+                guard let self else { return }
+                if self.argumentsPanelVisible {
+                    self.argumentsPanel?.focusFirstField()
+                } else {
+                    self.openArgumentsPanelForSelectedRecipe()
+                }
             }
             layout.onBackTabRequested = { [weak self] in
                 self?.hideArgumentsPanel()
@@ -431,9 +436,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
             guard let self,
                   let displayItem = item as? DisplayItem else { return }
 
-            if self.argumentsPanelVisible {
-                self.argumentsPanel?.configure(for: displayItem.recipe)
-            }
+            self.syncArgumentsPanel(for: displayItem.recipe)
 
             if let browserLayout = self.composer.layout as? BrowserLayoutView {
                 let content = self.adapter?.previewContent(for: displayItem) ?? ""
@@ -457,6 +460,17 @@ final class DisplayBasedCommandPaletteController: NSObject {
         argumentsPanel?.isHidden = false
         applyMode(.expanded, animated: false)
         argumentsPanel?.focusFirstField()
+    }
+
+    private func syncArgumentsPanel(for recipe: Recipe) {
+        guard !recipe.inputs.isEmpty else {
+            hideArgumentsPanel()
+            return
+        }
+        argumentsPanelVisible = true
+        argumentsPanel?.configure(for: recipe)
+        argumentsPanel?.isHidden = false
+        applyMode(.expanded, animated: false)
     }
 
     private func hideArgumentsPanel() {
