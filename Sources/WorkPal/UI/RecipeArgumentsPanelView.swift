@@ -157,9 +157,12 @@ final class RecipeArgumentsPanelView: NSView {
             ? NSColor.clear.cgColor
             : NSColor.windowBackgroundColor.withAlphaComponent(0.45).cgColor
 
+        stackView.orientation = isInline ? .horizontal : .vertical
+        stackView.alignment = isInline ? .centerY : .leading
+
         fieldsStackView.orientation = isInline ? .horizontal : .vertical
         fieldsStackView.spacing = isInline ? 10 : 8
-        fieldsStackView.alignment = .leading
+        fieldsStackView.alignment = isInline ? .centerY : .leading
 
         for name in inputOrder {
             inputLabels[name]?.isHidden = isInline
