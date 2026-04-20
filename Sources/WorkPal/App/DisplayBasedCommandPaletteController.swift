@@ -424,13 +424,13 @@ final class DisplayBasedCommandPaletteController: NSObject {
 
         if modeChanged {
             var frame = panel.frame
-            let deltaW = targetWidth - frame.width
-            let deltaH = targetHeight - frame.height
+            let topY = frame.maxY
+            let centerX = frame.midX
 
-            frame.origin.x -= deltaW / 2
-            frame.origin.y -= deltaH
             frame.size.width = targetWidth
             frame.size.height = targetHeight
+            frame.origin.x = centerX - (targetWidth / 2)
+            frame.origin.y = topY - targetHeight
 
             panel.setFrame(frame, display: true, animate: false)
         }
@@ -540,9 +540,11 @@ final class DisplayBasedCommandPaletteController: NSObject {
             argumentsPanelTopConstraint?.constant = topConstant
 
             // Keep horizontal placement stable in the "action zone" (right side)
-            // to avoid auto-layout feedback loops moving the whole panel.
+            // and guarantee enough width for inline controls to avoid unsatisfiable
+            // constraints that can resize/shift the panel window.
             let rightInset: CGFloat = 20
-            let minPanelWidth: CGFloat = 240
+            let fittedWidth = argsPanel.fittingSize.width
+            let minPanelWidth = min(hostWidth - 32, max(300, fittedWidth))
             let preferredLeft = hostWidth * 0.58
             let maxLeft = max(16, hostWidth - rightInset - minPanelWidth)
             let left = max(16, min(maxLeft, preferredLeft))
