@@ -124,6 +124,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
             }
             layout.onMoveSelection = { [weak self] delta in
                 self?.composer.moveSelection(delta: delta)
+                self?.autoFocusArgumentsForSelectedRecipeIfNeeded()
             }
             layout.onActivateSelection = { [weak self] in
                 self?.composer.activateSelection()
@@ -555,6 +556,12 @@ final class DisplayBasedCommandPaletteController: NSObject {
             argumentsPanelLeadingConstraint?.constant = 14
             argumentsPanelTrailingConstraint?.constant = -14
         }
+    }
+
+    private func autoFocusArgumentsForSelectedRecipeIfNeeded() {
+        guard let recipe = selectedRecipe(), !recipe.inputs.isEmpty else { return }
+        syncArgumentsPanel(for: recipe)
+        argumentsPanel?.focusFirstField()
     }
 
     private func focusSearchLine() {
