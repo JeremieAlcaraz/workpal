@@ -332,9 +332,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
             self?.focusSearchLine()
         }
         argumentsPanel.onMoveSelectionRequested = { [weak self] delta in
-            guard let self else { return }
-            self.composer.moveSelection(delta: delta)
-            self.autoFocusArgumentsForSelectedRecipeIfNeeded()
+            self?.moveSelectionFromArguments(delta: delta)
         }
         hostView.addSubview(argumentsPanel)
         self.argumentsPanel = argumentsPanel
@@ -584,6 +582,18 @@ final class DisplayBasedCommandPaletteController: NSObject {
         guard let recipe = selectedRecipe(), !recipe.inputs.isEmpty else { return }
         syncArgumentsPanel(for: recipe)
         argumentsPanel?.focusFirstField()
+    }
+
+    private func moveSelectionFromArguments(delta: Int) {
+        composer.moveSelection(delta: delta)
+
+        guard let recipe = selectedRecipe(), !recipe.inputs.isEmpty else {
+            hideArgumentsPanel()
+            focusSearchLine()
+            return
+        }
+
+        autoFocusArgumentsForSelectedRecipeIfNeeded()
     }
 
     private func focusSearchLine() {
