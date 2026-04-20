@@ -92,7 +92,8 @@ final class RecipeArgumentsPanelView: NSView {
     }
 
     func setInlineAvailableWidth(_ width: CGFloat) {
-        inlineAvailableWidth = max(120, width)
+        // Clamp to a sane range to avoid runaway growth feedback loops.
+        inlineAvailableWidth = min(420, max(120, width))
         if presentationStyle == .inline {
             applyStyle()
         }
@@ -264,25 +265,10 @@ final class RecipeArgumentsPanelView: NSView {
                 widths[name] = current - reduction
                 overflow -= reduction
             }
-        } else if available > sumPreferred {
-            var remaining = available - sumPreferred
-            if let textName = inputOrder.first(where: { name in
-                guard let type = inputByName[name]?.type else { return false }
-                return type == .string || type == .number || type == .boolean
-            }) {
-                let grow = min(remaining, 70)
-                widths[textName] = (widths[textName] ?? 0) + grow
-                remaining -= grow
-            }
-
-            if remaining > 0, !inputOrder.isEmpty {
-                let extraEach = remaining / CGFloat(inputOrder.count)
-                for name in inputOrder {
-                    widths[name] = (widths[name] ?? 0) + extraEach
-                }
-            }
         }
 
+        // Intentionally do not expand beyond preferred widths in inline mode.
+        // This keeps fields visually stable across repeated selection/filter cycles.
         return widths
     }
 
