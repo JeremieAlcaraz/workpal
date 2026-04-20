@@ -548,18 +548,25 @@ final class DisplayBasedCommandPaletteController: NSObject {
             let topConstant = max(8, min(hostHeight - panelHeight - 8, hostHeight - (desiredY + panelHeight)))
             argumentsPanelTopConstraint?.constant = topConstant
 
-            // Keep horizontal placement stable in the action zone to avoid
-            // cumulative drift while still giving the panel enough width.
+            // Keep horizontal placement fully deterministic to avoid tiny
+            // left/right jitter between layout passes.
             let rightInset: CGFloat = 20
-            let fittedWidth = argsPanel.fittingSize.width
-            let minPanelWidth = min(hostWidth - 32, max(300, fittedWidth))
-            let preferredLeft = hostWidth * 0.58
-            let maxLeft = max(16, hostWidth - rightInset - minPanelWidth)
-            let left = max(16, min(maxLeft, preferredLeft))
+            let targetWidthByInputs: CGFloat
+            switch argsPanel.visibleInputCount {
+            case 1:
+                targetWidthByInputs = 240
+            case 2:
+                targetWidthByInputs = 390
+            default:
+                targetWidthByInputs = 540
+            }
+
+            let targetPanelWidth = min(hostWidth - 32, targetWidthByInputs)
+            let left = max(16, hostWidth - rightInset - targetPanelWidth)
 
             argumentsPanelLeadingConstraint?.constant = left
             argumentsPanelTrailingConstraint?.constant = -rightInset
-            argsPanel.setInlineAvailableWidth(max(120, hostWidth - rightInset - left))
+            argsPanel.setInlineAvailableWidth(targetPanelWidth)
         } else {
             argumentsPanelTopConstraint?.constant = max(8, hostHeight - panelHeight - 12)
             argumentsPanelLeadingConstraint?.constant = 14
