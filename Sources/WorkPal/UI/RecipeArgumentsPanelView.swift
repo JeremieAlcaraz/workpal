@@ -93,7 +93,8 @@ final class RecipeArgumentsPanelView: NSView {
 
     func setInlineAvailableWidth(_ width: CGFloat) {
         // Clamp to a sane range to avoid runaway growth feedback loops.
-        inlineAvailableWidth = min(420, max(120, width))
+        // Keep a larger upper bound so 2-3 fields can breathe when space exists.
+        inlineAvailableWidth = min(620, max(120, width))
         if presentationStyle == .inline {
             applyStyle()
         }
