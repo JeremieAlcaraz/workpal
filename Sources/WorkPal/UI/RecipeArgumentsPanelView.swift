@@ -114,9 +114,9 @@ final class RecipeArgumentsPanelView: NSView {
     private func applyStyle() {
         let isInline = presentationStyle == .inline
         titleLabel.isHidden = isInline
-        layer?.cornerRadius = isInline ? 6 : 8
+        layer?.cornerRadius = isInline ? 0 : 8
         layer?.backgroundColor = isInline
-            ? NSColor.black.withAlphaComponent(0.35).cgColor
+            ? NSColor.clear.cgColor
             : NSColor.windowBackgroundColor.withAlphaComponent(0.45).cgColor
 
         for name in inputOrder {
