@@ -641,7 +641,7 @@ private final class CommandAwareDateField: NSControl {
 
         let vc = NSViewController()
         // Keep popover minimal: only the calendar, no extra inner card.
-        let content = NSView(frame: NSRect(x: 0, y: 0, width: 158, height: 174))
+        let content = NSView(frame: NSRect(x: 0, y: 0, width: 194, height: 194))
         content.wantsLayer = true
         content.layer?.backgroundColor = NSColor.clear.cgColor
 
@@ -661,10 +661,10 @@ private final class CommandAwareDateField: NSControl {
 
         content.addSubview(popoverPicker)
         NSLayoutConstraint.activate([
-            popoverPicker.topAnchor.constraint(equalTo: content.topAnchor),
-            popoverPicker.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            popoverPicker.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            popoverPicker.bottomAnchor.constraint(equalTo: content.bottomAnchor)
+            popoverPicker.topAnchor.constraint(equalTo: content.topAnchor, constant: 4),
+            popoverPicker.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 4),
+            popoverPicker.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -4),
+            popoverPicker.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -4)
         ])
 
         vc.view = content
