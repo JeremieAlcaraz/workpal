@@ -28,6 +28,15 @@ final class RecipeArgumentsPanelView: NSView {
         return stack
     }()
 
+    private let fieldsStackView: NSStackView = {
+        let stack = NSStackView()
+        stack.orientation = .vertical
+        stack.spacing = 8
+        stack.alignment = .leading
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        return stack
+    }()
+
     private(set) var currentRecipeID: String?
     private(set) var visibleInputCount = 0
 
@@ -66,6 +75,7 @@ final class RecipeArgumentsPanelView: NSView {
 
         addSubview(stackView)
         stackView.addArrangedSubview(titleLabel)
+        stackView.addArrangedSubview(fieldsStackView)
 
         NSLayoutConstraint.activate([
             stackView.topAnchor.constraint(equalTo: topAnchor, constant: 8),
@@ -147,6 +157,10 @@ final class RecipeArgumentsPanelView: NSView {
             ? NSColor.clear.cgColor
             : NSColor.windowBackgroundColor.withAlphaComponent(0.45).cgColor
 
+        fieldsStackView.orientation = isInline ? .horizontal : .vertical
+        fieldsStackView.spacing = isInline ? 10 : 8
+        fieldsStackView.alignment = .leading
+
         for name in inputOrder {
             inputLabels[name]?.isHidden = isInline
             errorLabels[name]?.isHidden = isInline || (errorLabels[name]?.stringValue.isEmpty ?? true)
@@ -155,8 +169,8 @@ final class RecipeArgumentsPanelView: NSView {
     }
 
     private func clearRows() {
-        for view in stackView.arrangedSubviews where view !== titleLabel {
-            stackView.removeArrangedSubview(view)
+        for view in fieldsStackView.arrangedSubviews {
+            fieldsStackView.removeArrangedSubview(view)
             view.removeFromSuperview()
         }
         inputOrder.removeAll()
@@ -211,7 +225,7 @@ final class RecipeArgumentsPanelView: NSView {
         inputLabels[input.name] = label
         errorLabels[input.name] = errorLabel
 
-        stackView.addArrangedSubview(row)
+        fieldsStackView.addArrangedSubview(row)
         applyStyle()
     }
 
