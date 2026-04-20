@@ -382,28 +382,12 @@ final class DisplayBasedCommandPaletteController: NSObject {
         }
 
         if let stableOriginX, let panel {
-            var frame = panel.frame
-            let expectedWidth: CGFloat
-            if displayMode == .collapsed {
-                expectedWidth = compactWidth
-            } else {
-                let isBrowser = composer.layout is BrowserLayoutView
-                expectedWidth = isBrowser ? browserExpandedWidth : expandedWidth
-            }
-
-            var changed = false
-            if abs(frame.origin.x - stableOriginX) > 0.5 {
-                frame.origin.x = stableOriginX
-                changed = true
-            }
-            if abs(frame.size.width - expectedWidth) > 0.5 {
-                frame.size.width = expectedWidth
-                changed = true
-            }
-            if changed {
-                panel.setFrame(frame, display: true, animate: false)
-            }
-            stablePaletteOriginX = frame.minX
+            self.stablePaletteOriginX = stableOriginX
+            let isCompact = displayMode == .collapsed
+            let isBrowser = composer.layout is BrowserLayoutView
+            let expectedWidth = isCompact ? compactWidth : (isBrowser ? browserExpandedWidth : expandedWidth)
+            let expectedHeight = isCompact ? compactHeight : (isBrowser ? browserExpandedHeight : expandedHeight)
+            normalizePanelFrame(width: expectedWidth, height: expectedHeight, panel: panel)
         }
     }
 
@@ -442,7 +426,6 @@ final class DisplayBasedCommandPaletteController: NSObject {
 
     private func applyMode(_ mode: DisplayMode, animated: Bool) {
         guard let panel else { return }
-        let modeChanged = displayMode != mode
         displayMode = mode
 
         let isCompact = mode == .collapsed
@@ -457,18 +440,9 @@ final class DisplayBasedCommandPaletteController: NSObject {
         let targetWidth = isCompact ? compactWidth : (isBrowser ? browserExpandedWidth : expandedWidth)
         let targetHeight = isCompact ? compactHeight : (isBrowser ? browserExpandedHeight : expandedHeight)
 
-        if modeChanged {
-            var frame = panel.frame
-            let topY = frame.maxY
-            let leftX = stablePaletteOriginX ?? frame.minX
-
-            frame.size.width = targetWidth
-            frame.size.height = targetHeight
-            frame.origin.x = leftX
-            frame.origin.y = topY - targetHeight
-
-            panel.setFrame(frame, display: true, animate: false)
-        }
+        // Always normalize frame size to target dimensions to prevent cumulative
+        // growth caused by intermediate layout passes.
+        normalizePanelFrame(width: targetWidth, height: targetHeight, panel: panel)
 
         if argumentsPanelVisible {
             positionArgumentsPanelInline()
@@ -604,6 +578,23 @@ final class DisplayBasedCommandPaletteController: NSObject {
         if let layout = composer.layout as? SearchableLayoutProtocol {
             layout.focusSearch()
         }
+    }
+
+    private func normalizePanelFrame(width: CGFloat, height: CGFloat, panel: NSPanel) {
+        var frame = panel.frame
+        let topY = frame.maxY
+
+        if stablePaletteOriginX == nil {
+            stablePaletteOriginX = frame.minX
+        }
+
+        frame.size.width = width
+        frame.size.height = height
+        frame.origin.x = stablePaletteOriginX ?? frame.minX
+        frame.origin.y = topY - height
+
+        panel.setFrame(frame, display: true, animate: false)
+        stablePaletteOriginX = frame.minX
     }
 
     private func executeSelectedRecipeWith(values: [String: String]) {
