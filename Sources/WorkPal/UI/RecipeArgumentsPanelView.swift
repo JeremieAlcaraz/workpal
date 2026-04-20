@@ -640,7 +640,17 @@ private final class CommandAwareDateField: NSControl {
         popover.animates = true
 
         let vc = NSViewController()
-        let content = NSView(frame: NSRect(x: 0, y: 0, width: 230, height: 200))
+        let content = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: 240, height: 210))
+        content.material = .popover
+        content.blendingMode = .withinWindow
+        content.state = .active
+        content.wantsLayer = true
+        content.layer?.cornerRadius = 12
+        content.layer?.cornerCurve = .continuous
+        content.layer?.borderWidth = 1
+        content.layer?.borderColor = NSColor.white.withAlphaComponent(0.14).cgColor
+
+        popover.appearance = NSAppearance(named: .darkAqua)
 
         popoverPicker.datePickerStyle = .clockAndCalendar
         popoverPicker.datePickerElements = [.yearMonthDay]
@@ -648,16 +658,18 @@ private final class CommandAwareDateField: NSControl {
         popoverPicker.locale = Locale(identifier: "en_US_POSIX")
         popoverPicker.timeZone = TimeZone(secondsFromGMT: 0)
         popoverPicker.calendar = Calendar(identifier: .gregorian)
+        popoverPicker.textColor = .labelColor
+        popoverPicker.drawsBackground = false
         popoverPicker.target = self
         popoverPicker.action = #selector(onPopoverDateChanged)
         popoverPicker.translatesAutoresizingMaskIntoConstraints = false
 
         content.addSubview(popoverPicker)
         NSLayoutConstraint.activate([
-            popoverPicker.topAnchor.constraint(equalTo: content.topAnchor, constant: 8),
-            popoverPicker.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 8),
-            popoverPicker.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -8),
-            popoverPicker.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -8)
+            popoverPicker.topAnchor.constraint(equalTo: content.topAnchor, constant: 10),
+            popoverPicker.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 10),
+            popoverPicker.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -10),
+            popoverPicker.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -10)
         ])
 
         vc.view = content
