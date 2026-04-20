@@ -331,6 +331,11 @@ final class DisplayBasedCommandPaletteController: NSObject {
             self?.hideArgumentsPanel()
             self?.focusSearchLine()
         }
+        argumentsPanel.onMoveSelectionRequested = { [weak self] delta in
+            guard let self else { return }
+            self.composer.moveSelection(delta: delta)
+            self.autoFocusArgumentsForSelectedRecipeIfNeeded()
+        }
         hostView.addSubview(argumentsPanel)
         self.argumentsPanel = argumentsPanel
 

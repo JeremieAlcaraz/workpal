@@ -10,6 +10,7 @@ final class RecipeArgumentsPanelView: NSView {
     var onSubmit: (([String: String]) -> Void)?
     var onCancel: (() -> Void)?
     var onBackTabFromFirstField: (() -> Void)?
+    var onMoveSelectionRequested: ((Int) -> Void)?
     var onValuesChanged: (([String: String]) -> Void)?
 
     private let titleLabel: NSTextField = {
@@ -461,6 +462,16 @@ final class RecipeArgumentsPanelView: NSView {
             return true
         }
 
+        if selector == #selector(NSResponder.moveUp(_:)) {
+            onMoveSelectionRequested?(-1)
+            return true
+        }
+
+        if selector == #selector(NSResponder.moveDown(_:)) {
+            onMoveSelectionRequested?(1)
+            return true
+        }
+
         return false
     }
 }
@@ -684,6 +695,10 @@ private func selector(for event: NSEvent) -> Selector? {
             return #selector(NSResponder.insertBacktab(_:))
         }
         return #selector(NSResponder.insertTab(_:))
+    case UInt16(kVK_UpArrow):
+        return #selector(NSResponder.moveUp(_:))
+    case UInt16(kVK_DownArrow):
+        return #selector(NSResponder.moveDown(_:))
     default:
         return nil
     }
