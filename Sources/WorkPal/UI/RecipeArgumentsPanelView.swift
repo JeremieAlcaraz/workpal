@@ -598,6 +598,7 @@ private final class CommandAwareDateField: NSControl {
         wantsLayer = true
         layer?.cornerRadius = 6
         layer?.borderWidth = 1
+        layer?.masksToBounds = false
 
         translatesAutoresizingMaskIntoConstraints = false
 
@@ -690,7 +691,16 @@ private final class CommandAwareDateField: NSControl {
             ? dateFormatter.string(from: selectedDate)
             : (placeholderString ?? "")
         textField.textColor = hasExplicitValue ? .labelColor : .placeholderTextColor
-        layer?.borderColor = (window?.firstResponder === self ? NSColor.controlAccentColor : NSColor.separatorColor).cgColor
+
+        let isFocused = window?.firstResponder === self
+        layer?.borderColor = (isFocused
+            ? NSColor.white.withAlphaComponent(0.95)
+            : NSColor.separatorColor.withAlphaComponent(0.75)).cgColor
+        layer?.borderWidth = isFocused ? 1.5 : 1
+        layer?.shadowColor = NSColor.white.cgColor
+        layer?.shadowOpacity = isFocused ? 0.55 : 0
+        layer?.shadowRadius = isFocused ? 6 : 0
+        layer?.shadowOffset = .zero
     }
 }
 
