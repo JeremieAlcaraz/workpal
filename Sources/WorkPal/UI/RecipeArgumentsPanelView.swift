@@ -640,8 +640,8 @@ private final class CommandAwareDateField: NSControl {
         popover.animates = true
 
         let vc = NSViewController()
-        // Keep popover minimal: only the calendar, no extra inner card.
-        let content = NSView(frame: NSRect(x: 0, y: 0, width: 194, height: 194))
+        // Keep popover as tight as possible around the calendar.
+        let content = NSView(frame: .zero)
         content.wantsLayer = true
         content.layer?.backgroundColor = NSColor.clear.cgColor
 
@@ -661,15 +661,21 @@ private final class CommandAwareDateField: NSControl {
 
         content.addSubview(popoverPicker)
         NSLayoutConstraint.activate([
-            popoverPicker.topAnchor.constraint(equalTo: content.topAnchor, constant: 4),
-            popoverPicker.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 4),
-            popoverPicker.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -4),
-            popoverPicker.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -4)
+            popoverPicker.topAnchor.constraint(equalTo: content.topAnchor),
+            popoverPicker.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            popoverPicker.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            popoverPicker.bottomAnchor.constraint(equalTo: content.bottomAnchor)
         ])
 
+        // Ask AppKit for the picker's natural footprint and size the popover to match.
+        content.layoutSubtreeIfNeeded()
+        let pickerSize = popoverPicker.fittingSize
+        let targetSize = NSSize(width: max(150, pickerSize.width), height: max(180, pickerSize.height))
+        content.frame = NSRect(origin: .zero, size: targetSize)
+
         vc.view = content
-        vc.preferredContentSize = content.frame.size
-        popover.contentSize = content.frame.size
+        vc.preferredContentSize = targetSize
+        popover.contentSize = targetSize
         popover.contentViewController = vc
 
         updateDisplay()
