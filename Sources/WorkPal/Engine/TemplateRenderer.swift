@@ -86,7 +86,7 @@ struct TemplateRenderer {
             }
 
             let prefix = parts.dropFirst(2).joined(separator: ":")
-            let value = values[key]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let value = normalizedOptionalValue(values[key])
             if value.isEmpty {
                 return ""
             }
@@ -95,8 +95,68 @@ struct TemplateRenderer {
             }
             return "\(prefix)\(encoded)"
 
+        case "qjoin":
+            // Syntax: {{qjoin:<prefix>:<separator>:<label1>:<keySpec1>:<label2>:<keySpec2>:...}}
+            // keySpec can contain fallbacks separated by '|', first non-empty wins.
+            // "none" (case-insensitive) is treated as empty to support optional choice sentinels.
+            guard parts.count >= 6 else { throw TemplateRenderError.invalidPlaceholder(token) }
+
+            let prefix = String(parts[1])
+            let separator = String(parts[2])
+            let pairParts = Array(parts.dropFirst(3))
+            guard pairParts.count % 2 == 0 else {
+                throw TemplateRenderError.invalidPlaceholder(token)
+            }
+
+            var fragments: [String] = []
+
+            var idx = 0
+            while idx < pairParts.count {
+                let label = String(pairParts[idx]).trimmingCharacters(in: .whitespacesAndNewlines)
+                let keySpec = String(pairParts[idx + 1]).trimmingCharacters(in: .whitespacesAndNewlines)
+                idx += 2
+
+                guard !label.isEmpty, !keySpec.isEmpty else {
+                    throw TemplateRenderError.invalidPlaceholder(token)
+                }
+
+                let candidateKeys = keySpec
+                    .split(separator: "|", omittingEmptySubsequences: false)
+                    .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+
+                var selectedValue = ""
+                for candidateKey in candidateKeys {
+                    let value = normalizedOptionalValue(values[candidateKey])
+                    if !value.isEmpty {
+                        selectedValue = value
+                        break
+                    }
+                }
+
+                if selectedValue.isEmpty {
+                    continue
+                }
+
+                guard let encodedValue = selectedValue.addingPercentEncoding(withAllowedCharacters: urlValueAllowedCharacters) else {
+                    throw TemplateRenderError.encodingFailed(selectedValue)
+                }
+                fragments.append("\(label):\(encodedValue)")
+            }
+
+            guard !fragments.isEmpty else { return "" }
+            return "\(prefix)\(fragments.joined(separator: separator))"
+
         default:
             throw TemplateRenderError.invalidPlaceholder(token)
         }
+    }
+
+    private func normalizedOptionalValue(_ rawValue: String?) -> String {
+        let value = rawValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if value.lowercased() == "none" {
+            return ""
+        }
+        return value
     }
 }

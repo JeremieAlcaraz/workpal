@@ -92,6 +92,65 @@ func runnerRendersStepPayloadWithInputValues() throws {
 }
 
 @Test
+func runnerRendersQJoinTemplateForHybridFilters() throws {
+    let runner = LocalRecipeRunner(executors: [])
+    let step = RecipeStep(
+        run: "local.open",
+        cmd: nil,
+        cwd: nil,
+        timeoutMs: nil,
+        method: nil,
+        url: nil,
+        headers: nil,
+        json: nil,
+        target: "https://memos.example.com/{{qjoin:?filter=:%2C:displayTime:date|preset:tagSearch:tag}}",
+        title: nil,
+        body: nil
+    )
+
+    let rendered = try runner.renderStepPayload(
+        step,
+        inputValues: ["preset": "none", "date": "2026-04-15", "tag": "workpal"],
+        stepIndex: 1
+    )
+
+    #expect(rendered.target == "https://memos.example.com/?filter=displayTime:2026-04-15%2CtagSearch:workpal")
+}
+
+@Test
+func runnerSurfacesInvalidQJoinAsEngineError() throws {
+    let runner = LocalRecipeRunner(executors: [])
+    let step = RecipeStep(
+        run: "local.open",
+        cmd: nil,
+        cwd: nil,
+        timeoutMs: nil,
+        method: nil,
+        url: nil,
+        headers: nil,
+        json: nil,
+        target: "https://example.com/{{qjoin:?filter=:%2C:displayTime}}",
+        title: nil,
+        body: nil
+    )
+
+    do {
+        _ = try runner.renderStepPayload(step, inputValues: [:], stepIndex: 3)
+        Issue.record("Expected invalidTemplate error")
+    } catch let error as EngineError {
+        switch error {
+        case .invalidTemplate(let stepIndex, let detail):
+            #expect(stepIndex == 3)
+            #expect(detail.contains("invalid placeholder"))
+        default:
+            Issue.record("Expected .invalidTemplate, got \(error.localizedDescription)")
+        }
+    } catch {
+        Issue.record("Expected EngineError, got \(error.localizedDescription)")
+    }
+}
+
+@Test
 func runnerSurfacesMissingInputAsEngineError() throws {
     let runner = LocalRecipeRunner(executors: [])
     let step = RecipeStep(
