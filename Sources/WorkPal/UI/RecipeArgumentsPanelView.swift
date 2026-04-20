@@ -436,6 +436,11 @@ final class RecipeArgumentsPanelView: NSView {
 
     private func handleCommand(at index: Int, selector: Selector) -> Bool {
         if selector == #selector(NSResponder.insertNewline(_:)) {
+            if let dateField = controlsByIndex[index] as? CommandAwareDateField,
+               !dateField.isCalendarPopoverShown {
+                dateField.openCalendarPopoverForKeyboard()
+                return true
+            }
             onSubmit?(collectedValues())
             return true
         }
@@ -487,6 +492,15 @@ extension RecipeArgumentsPanelView: NSTextFieldDelegate {
 }
 
 private final class CommandAwareDateField: NSControl {
+    var isCalendarPopoverShown: Bool { popover.isShown }
+
+    func openCalendarPopoverForKeyboard() {
+        window?.makeFirstResponder(self)
+        if !popover.isShown {
+            togglePopover()
+        }
+    }
+
     var onCommand: ((Selector) -> Bool)?
     var onValueChanged: (() -> Void)?
 
@@ -556,6 +570,13 @@ private final class CommandAwareDateField: NSControl {
     }
 
     override func keyDown(with event: NSEvent) {
+        if event.keyCode == UInt16(kVK_Return) || event.keyCode == UInt16(kVK_ANSI_KeypadEnter) {
+            if !popover.isShown {
+                togglePopover()
+                return
+            }
+        }
+
         if let selector = selector(for: event), onCommand?(selector) == true {
             return
         }
