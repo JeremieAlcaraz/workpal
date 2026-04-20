@@ -39,7 +39,6 @@ final class RecipeArgumentsPanelView: NSView {
     private var controlWidthConstraints: [String: NSLayoutConstraint] = [:]
     private var inputLabels: [String: NSTextField] = [:]
     private var errorLabels: [String: NSTextField] = [:]
-    private var dateHasExplicitValue: [String: Bool] = [:]
 
     private let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -118,13 +117,7 @@ final class RecipeArgumentsPanelView: NSView {
                 }
 
             case .date:
-                if dateHasExplicitValue[name] != true {
-                    values[name] = ""
-                } else if let picker = control as? NSDatePicker {
-                    values[name] = dateFormatter.string(from: picker.dateValue)
-                } else {
-                    values[name] = control.stringValue
-                }
+                values[name] = control.stringValue
 
             default:
                 values[name] = control.stringValue
@@ -173,7 +166,6 @@ final class RecipeArgumentsPanelView: NSView {
         controlWidthConstraints.removeAll()
         inputLabels.removeAll()
         errorLabels.removeAll()
-        dateHasExplicitValue.removeAll()
     }
 
     private func addRow(for input: RecipeInput) {
@@ -264,33 +256,22 @@ final class RecipeArgumentsPanelView: NSView {
         return popup
     }
 
-    private func makeDateControl(for input: RecipeInput, index: Int) -> NSDatePicker {
-        let picker = CommandAwareDatePicker()
-        picker.font = .systemFont(ofSize: 12)
-        picker.tag = index
-        picker.datePickerStyle = .textFieldAndStepper
-        picker.datePickerElements = [.yearMonthDay]
-        picker.datePickerMode = .single
-        picker.locale = Locale(identifier: "en_US_POSIX")
-        picker.timeZone = TimeZone(secondsFromGMT: 0)
-        picker.calendar = Calendar(identifier: .gregorian)
-        picker.onCommand = { [weak self] selector in
+    private func makeDateControl(for input: RecipeInput, index: Int) -> NSControl {
+        let field = CommandAwareDateField(formatter: dateFormatter)
+        field.font = .systemFont(ofSize: 12)
+        field.tag = index
+        field.placeholderString = "YYYY-MM-DD"
+        field.onCommand = { [weak self] selector in
             self?.handleCommand(at: index, selector: selector) ?? false
+        }
+        field.onValueChanged = { [weak self] in
+            self?.onValuesChanged?(self?.collectedValues() ?? [:])
         }
 
         let defaultValue = input.defaultValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if !defaultValue.isEmpty,
-           let parsed = dateFormatter.date(from: defaultValue) {
-            picker.dateValue = parsed
-            dateHasExplicitValue[input.name] = true
-        } else {
-            picker.stringValue = ""
-            dateHasExplicitValue[input.name] = false
-        }
+        field.stringValue = defaultValue
 
-        picker.target = self
-        picker.action = #selector(dateValueChanged(_:))
-        return picker
+        return field
     }
 
     private func placeholder(for input: RecipeInput) -> String {
@@ -313,11 +294,6 @@ final class RecipeArgumentsPanelView: NSView {
         onValuesChanged?(collectedValues())
     }
 
-    @objc private func dateValueChanged(_ sender: NSDatePicker) {
-        guard let name = inputOrder[safe: sender.tag] else { return }
-        dateHasExplicitValue[name] = true
-        onValuesChanged?(collectedValues())
-    }
 
     private func handleCommand(at index: Int, selector: Selector) -> Bool {
         if selector == #selector(NSResponder.insertNewline(_:)) {
@@ -361,14 +337,190 @@ extension RecipeArgumentsPanelView: NSTextFieldDelegate {
     }
 }
 
-private final class CommandAwareDatePicker: NSDatePicker {
+private final class CommandAwareDateField: NSControl {
     var onCommand: ((Selector) -> Bool)?
+    var onValueChanged: (() -> Void)?
+
+    var placeholderString: String? {
+        didSet { updateDisplay() }
+    }
+
+    override var font: NSFont? {
+        didSet {
+            textField.font = font
+            calendarButton.font = font
+        }
+    }
+
+    override var stringValue: String {
+        get {
+            guard hasExplicitValue else { return "" }
+            return dateFormatter.string(from: selectedDate)
+        }
+        set {
+            let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty {
+                hasExplicitValue = false
+                selectedDate = Date()
+            } else if let parsed = dateFormatter.date(from: trimmed) {
+                hasExplicitValue = true
+                selectedDate = parsed
+            } else {
+                hasExplicitValue = false
+                selectedDate = Date()
+            }
+            updateDisplay()
+        }
+    }
+
+    private let dateFormatter: DateFormatter
+    private let textField = NSTextField()
+    private let calendarButton = NSButton()
+    private let popover = NSPopover()
+    private let popoverPicker = NSDatePicker()
+
+    private var hasExplicitValue = false
+    private var selectedDate = Date()
+
+    init(formatter: DateFormatter) {
+        self.dateFormatter = formatter
+        super.init(frame: .zero)
+        setup()
+    }
+
+    required init?(coder: NSCoder) {
+        self.dateFormatter = DateFormatter()
+        super.init(coder: coder)
+        setup()
+    }
+
+    override var acceptsFirstResponder: Bool { true }
+
+    override func becomeFirstResponder() -> Bool {
+        needsDisplay = true
+        return true
+    }
+
+    override func resignFirstResponder() -> Bool {
+        needsDisplay = true
+        return true
+    }
 
     override func keyDown(with event: NSEvent) {
         if let selector = selector(for: event), onCommand?(selector) == true {
             return
         }
+
+        if event.keyCode == UInt16(kVK_Space) {
+            togglePopover()
+            return
+        }
+
         super.keyDown(with: event)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        window?.makeFirstResponder(self)
+        togglePopover()
+    }
+
+    private func setup() {
+        wantsLayer = true
+        layer?.cornerRadius = 6
+        layer?.borderWidth = 1
+
+        translatesAutoresizingMaskIntoConstraints = false
+
+        textField.isBezeled = false
+        textField.drawsBackground = false
+        textField.isEditable = false
+        textField.isSelectable = false
+        textField.lineBreakMode = .byTruncatingTail
+        textField.textColor = .labelColor
+        textField.font = .systemFont(ofSize: 12)
+        textField.translatesAutoresizingMaskIntoConstraints = false
+
+        calendarButton.bezelStyle = .texturedRounded
+        calendarButton.isBordered = false
+        calendarButton.imagePosition = .imageOnly
+        calendarButton.image = NSImage(systemSymbolName: "calendar", accessibilityDescription: "Calendar")
+        calendarButton.contentTintColor = .secondaryLabelColor
+        calendarButton.target = self
+        calendarButton.action = #selector(onCalendarClicked)
+        calendarButton.translatesAutoresizingMaskIntoConstraints = false
+
+        addSubview(textField)
+        addSubview(calendarButton)
+
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(equalToConstant: 28),
+            textField.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            textField.centerYAnchor.constraint(equalTo: centerYAnchor),
+            textField.trailingAnchor.constraint(equalTo: calendarButton.leadingAnchor, constant: -6),
+            calendarButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
+            calendarButton.centerYAnchor.constraint(equalTo: centerYAnchor),
+            calendarButton.widthAnchor.constraint(equalToConstant: 16),
+            calendarButton.heightAnchor.constraint(equalToConstant: 16)
+        ])
+
+        popover.behavior = .transient
+        popover.animates = true
+
+        let vc = NSViewController()
+        let content = NSView(frame: NSRect(x: 0, y: 0, width: 230, height: 200))
+
+        popoverPicker.datePickerStyle = .clockAndCalendar
+        popoverPicker.datePickerElements = [.yearMonthDay]
+        popoverPicker.datePickerMode = .single
+        popoverPicker.locale = Locale(identifier: "en_US_POSIX")
+        popoverPicker.timeZone = TimeZone(secondsFromGMT: 0)
+        popoverPicker.calendar = Calendar(identifier: .gregorian)
+        popoverPicker.target = self
+        popoverPicker.action = #selector(onPopoverDateChanged)
+        popoverPicker.translatesAutoresizingMaskIntoConstraints = false
+
+        content.addSubview(popoverPicker)
+        NSLayoutConstraint.activate([
+            popoverPicker.topAnchor.constraint(equalTo: content.topAnchor, constant: 8),
+            popoverPicker.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 8),
+            popoverPicker.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -8),
+            popoverPicker.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -8)
+        ])
+
+        vc.view = content
+        popover.contentViewController = vc
+
+        updateDisplay()
+    }
+
+    @objc private func onCalendarClicked() {
+        window?.makeFirstResponder(self)
+        togglePopover()
+    }
+
+    @objc private func onPopoverDateChanged() {
+        selectedDate = popoverPicker.dateValue
+        hasExplicitValue = true
+        updateDisplay()
+        onValueChanged?()
+        popover.performClose(nil)
+    }
+
+    private func togglePopover() {
+        popoverPicker.dateValue = selectedDate
+        if popover.isShown {
+            popover.performClose(nil)
+        } else {
+            popover.show(relativeTo: bounds, of: self, preferredEdge: .maxY)
+        }
+    }
+
+    private func updateDisplay() {
+        textField.stringValue = hasExplicitValue
+            ? dateFormatter.string(from: selectedDate)
+            : (placeholderString ?? "")
+        textField.textColor = hasExplicitValue ? .labelColor : .placeholderTextColor
+        layer?.borderColor = (window?.firstResponder === self ? NSColor.controlAccentColor : NSColor.separatorColor).cgColor
     }
 }
 
