@@ -242,8 +242,17 @@ final class RecipeArgumentsPanelView: NSView {
             sumPreferred += prefW
         }
 
+        if available < sumMinimum {
+            let scale = max(0.45, available / max(1, sumMinimum))
+            for name in inputOrder {
+                guard let minW = minWidths[name] else { continue }
+                widths[name] = max(56, minW * scale)
+            }
+            return widths
+        }
+
         if available < sumPreferred {
-            var overflow = sumPreferred - max(sumMinimum, available)
+            var overflow = sumPreferred - available
             let shrinkOrder = inputOrder.sorted { lhs, rhs in
                 shrinkPriority(for: inputByName[lhs]?.type ?? .string) > shrinkPriority(for: inputByName[rhs]?.type ?? .string)
             }
@@ -280,11 +289,11 @@ final class RecipeArgumentsPanelView: NSView {
     private func minimumInlineWidth(for type: RecipeInputType) -> CGFloat {
         switch type {
         case .string, .number, .boolean:
-            return 100
+            return 86
         case .choice:
-            return 90
+            return 82
         case .date:
-            return 118
+            return 96
         }
     }
 

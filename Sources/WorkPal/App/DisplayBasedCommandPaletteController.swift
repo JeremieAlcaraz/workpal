@@ -540,18 +540,18 @@ final class DisplayBasedCommandPaletteController: NSObject {
             let topConstant = max(8, min(hostHeight - panelHeight - 8, hostHeight - (desiredY + panelHeight)))
             argumentsPanelTopConstraint?.constant = topConstant
 
-            // Keep controls on the right side of the selected row and avoid overlap
-            // with metadata badges (arguments count / status).
+            // Keep horizontal placement stable in the action zone to avoid
+            // cumulative drift while still giving the panel enough width.
             let rightInset: CGFloat = 20
-            let metadataSafeLeft = selectedFrame.minX + (selectedFrame.width * 0.62)
-            let minLeft = max(16, metadataSafeLeft)
-            let maxAvailableWidth = max(180, hostWidth - minLeft - rightInset)
-            let desiredWidth = min(maxAvailableWidth, max(220, argsPanel.fittingSize.width))
-            let left = max(minLeft, hostWidth - rightInset - desiredWidth)
+            let fittedWidth = argsPanel.fittingSize.width
+            let minPanelWidth = min(hostWidth - 32, max(300, fittedWidth))
+            let preferredLeft = hostWidth * 0.58
+            let maxLeft = max(16, hostWidth - rightInset - minPanelWidth)
+            let left = max(16, min(maxLeft, preferredLeft))
 
             argumentsPanelLeadingConstraint?.constant = left
             argumentsPanelTrailingConstraint?.constant = -rightInset
-            argsPanel.setInlineAvailableWidth(hostWidth - rightInset - left)
+            argsPanel.setInlineAvailableWidth(max(120, hostWidth - rightInset - left))
         } else {
             argumentsPanelTopConstraint?.constant = max(8, hostHeight - panelHeight - 12)
             argumentsPanelLeadingConstraint?.constant = 14
