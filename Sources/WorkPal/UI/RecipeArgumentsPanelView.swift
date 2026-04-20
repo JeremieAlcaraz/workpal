@@ -436,6 +436,12 @@ final class RecipeArgumentsPanelView: NSView {
 
     private func handleCommand(at index: Int, selector: Selector) -> Bool {
         if selector == #selector(NSResponder.insertNewline(_:)) {
+            let isCommandReturn = NSApp.currentEvent?.modifierFlags.contains(.command) == true
+            if isCommandReturn {
+                onSubmit?(collectedValues())
+                return true
+            }
+
             if let dateField = controlsByIndex[index] as? CommandAwareDateField,
                !dateField.isCalendarPopoverShown {
                 dateField.openCalendarPopoverForKeyboard()
@@ -573,6 +579,12 @@ private final class CommandAwareDateField: NSControl {
 
     override func keyDown(with event: NSEvent) {
         if event.keyCode == UInt16(kVK_Return) || event.keyCode == UInt16(kVK_ANSI_KeypadEnter) {
+            if event.modifierFlags.contains(.command) {
+                if onCommand?(#selector(NSResponder.insertNewline(_:))) == true {
+                    return
+                }
+            }
+
             if !popover.isShown {
                 togglePopover()
                 return
@@ -659,6 +671,10 @@ private final class CommandAwareDateField: NSControl {
         popoverPicker.onConfirm = { [weak self] in
             self?.confirmPopoverSelection()
         }
+        popoverPicker.onSubmitRequested = { [weak self] in
+            guard let self else { return }
+            _ = self.onCommand?(#selector(NSResponder.insertNewline(_:)))
+        }
         popoverPicker.translatesAutoresizingMaskIntoConstraints = false
 
         let inset: CGFloat = 8
@@ -737,10 +753,14 @@ private final class CommandAwareDateField: NSControl {
 
 private final class CommandAwareDatePicker: NSDatePicker {
     var onConfirm: (() -> Void)?
+    var onSubmitRequested: (() -> Void)?
 
     override func keyDown(with event: NSEvent) {
         if event.keyCode == UInt16(kVK_Return) || event.keyCode == UInt16(kVK_ANSI_KeypadEnter) {
             onConfirm?()
+            if event.modifierFlags.contains(.command) {
+                onSubmitRequested?()
+            }
             return
         }
         super.keyDown(with: event)
