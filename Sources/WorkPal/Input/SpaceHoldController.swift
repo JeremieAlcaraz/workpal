@@ -111,7 +111,7 @@ final class SpaceHoldController {
         case .keyDown:
             return onSpaceDown(now: now, event: event)
         case .keyUp:
-            return onSpaceUp()
+            return onSpaceUp(event: event)
         default:
             return Unmanaged.passUnretained(event)
         }
@@ -164,7 +164,13 @@ final class SpaceHoldController {
         return nil
     }
 
-    private func onSpaceUp() -> Unmanaged<CGEvent>? {
+    private func onSpaceUp(event: CGEvent) -> Unmanaged<CGEvent>? {
+        // If space down was not intercepted (e.g. bypass/cooldown),
+        // do not synthesize an extra space.
+        guard isSpaceDown else {
+            return Unmanaged.passUnretained(event)
+        }
+
         isSpaceDown = false
         spacePressToken &+= 1
 
