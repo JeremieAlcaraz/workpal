@@ -640,7 +640,8 @@ private final class CommandAwareDateField: NSControl {
         popover.animates = true
 
         let vc = NSViewController()
-        let content = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: 240, height: 210))
+        // Keep popover compact: calendar-only surface without oversized empty area.
+        let content = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: 170, height: 186))
         content.material = .popover
         content.blendingMode = .withinWindow
         content.state = .active
@@ -666,13 +667,15 @@ private final class CommandAwareDateField: NSControl {
 
         content.addSubview(popoverPicker)
         NSLayoutConstraint.activate([
-            popoverPicker.topAnchor.constraint(equalTo: content.topAnchor, constant: 10),
-            popoverPicker.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 10),
-            popoverPicker.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -10),
-            popoverPicker.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -10)
+            popoverPicker.topAnchor.constraint(equalTo: content.topAnchor, constant: 6),
+            popoverPicker.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 6),
+            popoverPicker.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -6),
+            popoverPicker.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -6)
         ])
 
         vc.view = content
+        vc.preferredContentSize = content.frame.size
+        popover.contentSize = content.frame.size
         popover.contentViewController = vc
 
         updateDisplay()
