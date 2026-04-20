@@ -560,11 +560,13 @@ private final class CommandAwareDateField: NSControl {
     override var acceptsFirstResponder: Bool { true }
 
     override func becomeFirstResponder() -> Bool {
+        updateDisplay()
         needsDisplay = true
         return true
     }
 
     override func resignFirstResponder() -> Bool {
+        updateDisplay()
         needsDisplay = true
         return true
     }
