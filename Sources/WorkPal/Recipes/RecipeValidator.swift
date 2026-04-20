@@ -34,6 +34,7 @@ enum RecipeValidationError: LocalizedError {
 
 struct RecipeValidator {
     private let maxInputs = 3
+    private let dateRegex = try! NSRegularExpression(pattern: #"^\d{4}-\d{2}-\d{2}$"#)
 
     func validate(_ recipe: Recipe) throws {
         if recipe.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -91,6 +92,13 @@ struct RecipeValidator {
                !normalizedOptions.contains(defaultValue) {
                 throw RecipeValidationError.invalidInput(name: input.name, reason: "default `\(defaultValue)` must exist in `options`")
             }
+
+        case .date:
+            let defaultValue = input.defaultValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if !defaultValue.isEmpty, !isValidISODate(defaultValue) {
+                throw RecipeValidationError.invalidInput(name: input.name, reason: "default `\(defaultValue)` must use format `YYYY-MM-DD`")
+            }
+
         default:
             break
         }
@@ -100,6 +108,21 @@ struct RecipeValidator {
            defaultValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             throw RecipeValidationError.invalidInput(name: input.name, reason: "is `required` and cannot use an empty `default`")
         }
+    }
+
+    private func isValidISODate(_ value: String) -> Bool {
+        let range = NSRange(location: 0, length: value.utf16.count)
+        guard dateRegex.firstMatch(in: value, options: [], range: range) != nil else {
+            return false
+        }
+
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.isLenient = false
+
+        return formatter.date(from: value) != nil
     }
 
     // Validates minimal payload requirements for each supported step type.

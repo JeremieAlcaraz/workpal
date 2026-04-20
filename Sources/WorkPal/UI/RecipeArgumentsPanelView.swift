@@ -194,6 +194,8 @@ final class RecipeArgumentsPanelView: NSView {
             return "true/false"
         case .choice:
             return input.options.joined(separator: ", ")
+        case .date:
+            return "YYYY-MM-DD"
         }
     }
 }

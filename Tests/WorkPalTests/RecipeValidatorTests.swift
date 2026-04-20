@@ -226,6 +226,57 @@ func validatorRejectsChoiceDefaultOutsideOptions() throws {
 }
 
 @Test
+func validatorAcceptsOptionalDateInputWithValidDefault() throws {
+    let validator = RecipeValidator()
+    let recipe = makeRecipe(
+        id: "apps.date-valid-default",
+        title: "Date valid default",
+        inputs: [makeInput(name: "date", type: .date, defaultValue: "2026-04-15")],
+        steps: [makeNotifyStep(title: "Done")]
+    )
+
+    try validator.validate(recipe)
+}
+
+@Test
+func validatorRejectsDateInputWithInvalidDefaultFormat() throws {
+    let validator = RecipeValidator()
+    let recipe = makeRecipe(
+        id: "apps.date-invalid-default",
+        title: "Date invalid default",
+        inputs: [makeInput(name: "date", type: .date, defaultValue: "15/04/2026")],
+        steps: [makeNotifyStep(title: "Done")]
+    )
+
+    do {
+        try validator.validate(recipe)
+        Issue.record("Expected invalidInput error")
+    } catch let error as RecipeValidationError {
+        switch error {
+        case .invalidInput(let name, _):
+            #expect(name == "date")
+        default:
+            Issue.record("Expected .invalidInput, got \(error.localizedDescription)")
+        }
+    } catch {
+        Issue.record("Expected RecipeValidationError, got \(error.localizedDescription)")
+    }
+}
+
+@Test
+func validatorAcceptsOptionalDateInputWithEmptyDefault() throws {
+    let validator = RecipeValidator()
+    let recipe = makeRecipe(
+        id: "apps.date-empty-default",
+        title: "Date empty default",
+        inputs: [makeInput(name: "date", type: .date, defaultValue: "   ")],
+        steps: [makeNotifyStep(title: "Done")]
+    )
+
+    try validator.validate(recipe)
+}
+
+@Test
 func validatorRejectsRequiredInputWithEmptyDefault() throws {
     let validator = RecipeValidator()
     let recipe = makeRecipe(

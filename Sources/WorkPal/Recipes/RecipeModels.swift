@@ -19,6 +19,7 @@ enum RecipeInputType: String, Codable {
     case number
     case boolean
     case choice
+    case date
 }
 
 struct RecipeInput: Codable {
