@@ -492,12 +492,12 @@ extension RecipeArgumentsPanelView: NSTextFieldDelegate {
 }
 
 private final class CommandAwareDateField: NSControl {
-    var isCalendarPopoverShown: Bool { calendarPanel?.isVisible == true }
+    var isCalendarPopoverShown: Bool { popover.isShown }
 
     func openCalendarPopoverForKeyboard() {
         window?.makeFirstResponder(self)
-        if !isCalendarPopoverShown {
-            showCalendarPanel()
+        if !popover.isShown {
+            togglePopover()
         }
     }
 
@@ -539,11 +539,8 @@ private final class CommandAwareDateField: NSControl {
     private let dateFormatter: DateFormatter
     private let textField = NSTextField()
     private let calendarButton = NSButton()
-    private let calendarPicker = NSDatePicker()
-
-    private var calendarPanel: NSPanel?
-    private var localMonitor: Any?
-    private var globalMonitor: Any?
+    private let popover = NSPopover()
+    private let popoverPicker = NSDatePicker()
 
     private var hasExplicitValue = false
     private var selectedDate = Date()
@@ -558,10 +555,6 @@ private final class CommandAwareDateField: NSControl {
         self.dateFormatter = DateFormatter()
         super.init(coder: coder)
         setup()
-    }
-
-    deinit {
-        removeEventMonitors()
     }
 
     override var acceptsFirstResponder: Bool { true }
@@ -579,14 +572,9 @@ private final class CommandAwareDateField: NSControl {
     }
 
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == UInt16(kVK_Escape), isCalendarPopoverShown {
-            hideCalendarPanel()
-            return
-        }
-
         if event.keyCode == UInt16(kVK_Return) || event.keyCode == UInt16(kVK_ANSI_KeypadEnter) {
-            if !isCalendarPopoverShown {
-                showCalendarPanel()
+            if !popover.isShown {
+                togglePopover()
                 return
             }
         }
@@ -596,11 +584,7 @@ private final class CommandAwareDateField: NSControl {
         }
 
         if event.keyCode == UInt16(kVK_Space) {
-            if isCalendarPopoverShown {
-                hideCalendarPanel()
-            } else {
-                showCalendarPanel()
-            }
+            togglePopover()
             return
         }
 
@@ -609,11 +593,7 @@ private final class CommandAwareDateField: NSControl {
 
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
-        if isCalendarPopoverShown {
-            hideCalendarPanel()
-        } else {
-            showCalendarPanel()
-        }
+        togglePopover()
     }
 
     private func setup() {
@@ -656,177 +636,64 @@ private final class CommandAwareDateField: NSControl {
             calendarButton.heightAnchor.constraint(equalToConstant: 16)
         ])
 
-        calendarPicker.datePickerStyle = .clockAndCalendar
-        calendarPicker.datePickerElements = [.yearMonthDay]
-        calendarPicker.datePickerMode = .single
-        calendarPicker.locale = Locale(identifier: "en_US_POSIX")
-        calendarPicker.timeZone = TimeZone(secondsFromGMT: 0)
-        calendarPicker.calendar = Calendar(identifier: .gregorian)
-        calendarPicker.textColor = .labelColor
-        calendarPicker.drawsBackground = false
-        calendarPicker.target = self
-        calendarPicker.action = #selector(onCalendarDateChanged)
+        popover.behavior = .transient
+        popover.animates = true
+
+        let vc = NSViewController()
+        // Keep popover minimal: only the calendar, no extra inner card.
+        let content = NSView(frame: NSRect(x: 0, y: 0, width: 194, height: 194))
+        content.wantsLayer = true
+        content.layer?.backgroundColor = NSColor.clear.cgColor
+
+        popover.appearance = NSAppearance(named: .darkAqua)
+
+        popoverPicker.datePickerStyle = .clockAndCalendar
+        popoverPicker.datePickerElements = [.yearMonthDay]
+        popoverPicker.datePickerMode = .single
+        popoverPicker.locale = Locale(identifier: "en_US_POSIX")
+        popoverPicker.timeZone = TimeZone(secondsFromGMT: 0)
+        popoverPicker.calendar = Calendar(identifier: .gregorian)
+        popoverPicker.textColor = .labelColor
+        popoverPicker.drawsBackground = false
+        popoverPicker.target = self
+        popoverPicker.action = #selector(onPopoverDateChanged)
+        popoverPicker.translatesAutoresizingMaskIntoConstraints = false
+
+        content.addSubview(popoverPicker)
+        NSLayoutConstraint.activate([
+            popoverPicker.topAnchor.constraint(equalTo: content.topAnchor, constant: 4),
+            popoverPicker.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 4),
+            popoverPicker.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -4),
+            popoverPicker.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -4)
+        ])
+
+        vc.view = content
+        vc.preferredContentSize = content.frame.size
+        popover.contentSize = content.frame.size
+        popover.contentViewController = vc
 
         updateDisplay()
     }
 
     @objc private func onCalendarClicked() {
         window?.makeFirstResponder(self)
-        if isCalendarPopoverShown {
-            hideCalendarPanel()
-        } else {
-            showCalendarPanel()
-        }
+        togglePopover()
     }
 
-    @objc private func onCalendarDateChanged() {
-        selectedDate = calendarPicker.dateValue
+    @objc private func onPopoverDateChanged() {
+        selectedDate = popoverPicker.dateValue
         hasExplicitValue = true
         updateDisplay()
         onValueChanged?()
-        hideCalendarPanel()
+        popover.performClose(nil)
     }
 
-    private func showCalendarPanel() {
-        guard let hostWindow = window else { return }
-
-        let panel = ensureCalendarPanel()
-        calendarPicker.dateValue = selectedDate
-        positionCalendarPanel(panel, in: hostWindow)
-
-        if panel.parent !== hostWindow {
-            hostWindow.addChildWindow(panel, ordered: .above)
-        }
-
-        panel.orderFront(nil)
-        installEventMonitors()
-        updateDisplay()
-    }
-
-    private func hideCalendarPanel() {
-        guard let panel = calendarPanel else { return }
-        removeEventMonitors()
-
-        if let hostWindow = window, panel.parent === hostWindow {
-            hostWindow.removeChildWindow(panel)
-        }
-
-        panel.orderOut(nil)
-        updateDisplay()
-    }
-
-    private func ensureCalendarPanel() -> NSPanel {
-        if let calendarPanel {
-            return calendarPanel
-        }
-
-        let size = NSSize(width: 220, height: 220)
-        let panel = NSPanel(
-            contentRect: NSRect(origin: .zero, size: size),
-            styleMask: [.borderless],
-            backing: .buffered,
-            defer: true
-        )
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = true
-        panel.level = .floating
-        panel.hidesOnDeactivate = false
-        panel.collectionBehavior = [.transient, .moveToActiveSpace]
-
-        let content = NSVisualEffectView(frame: NSRect(origin: .zero, size: size))
-        content.material = .hudWindow
-        content.blendingMode = .withinWindow
-        content.state = .active
-        content.wantsLayer = true
-        content.layer?.cornerRadius = 12
-        content.layer?.cornerCurve = .continuous
-        content.layer?.borderWidth = 1
-        content.layer?.borderColor = NSColor.white.withAlphaComponent(0.16).cgColor
-        content.translatesAutoresizingMaskIntoConstraints = false
-
-        calendarPicker.translatesAutoresizingMaskIntoConstraints = false
-        content.addSubview(calendarPicker)
-
-        NSLayoutConstraint.activate([
-            calendarPicker.topAnchor.constraint(equalTo: content.topAnchor, constant: 8),
-            calendarPicker.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 8),
-            calendarPicker.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -8),
-            calendarPicker.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -8)
-        ])
-
-        panel.contentView = content
-        self.calendarPanel = panel
-        return panel
-    }
-
-    private func positionCalendarPanel(_ panel: NSPanel, in hostWindow: NSWindow) {
-        let panelSize = panel.frame.size
-        let fieldInWindow = convert(bounds, to: nil)
-        let fieldOnScreen = hostWindow.convertToScreen(fieldInWindow)
-
-        let visibleFrame = hostWindow.screen?.visibleFrame
-            ?? NSScreen.main?.visibleFrame
-            ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-
-        var x = fieldOnScreen.minX
-        var y = fieldOnScreen.minY - panelSize.height - 8
-
-        if x + panelSize.width > visibleFrame.maxX - 8 {
-            x = visibleFrame.maxX - panelSize.width - 8
-        }
-        x = max(visibleFrame.minX + 8, x)
-
-        if y < visibleFrame.minY + 8 {
-            y = fieldOnScreen.maxY + 8
-        }
-        if y + panelSize.height > visibleFrame.maxY - 8 {
-            y = visibleFrame.maxY - panelSize.height - 8
-        }
-
-        panel.setFrameOrigin(NSPoint(x: x, y: y))
-    }
-
-    private func installEventMonitors() {
-        guard localMonitor == nil, globalMonitor == nil else { return }
-
-        localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown]) { [weak self] event in
-            guard let self else { return event }
-            guard self.isCalendarPopoverShown else { return event }
-
-            if event.type == .keyDown, event.keyCode == UInt16(kVK_Escape) {
-                self.hideCalendarPanel()
-                return nil
-            }
-
-            if event.window === self.calendarPanel {
-                return event
-            }
-
-            if let hostWindow = self.window, event.window === hostWindow {
-                let local = self.convert(event.locationInWindow, from: nil)
-                if self.bounds.contains(local) {
-                    return event
-                }
-            }
-
-            self.hideCalendarPanel()
-            return event
-        }
-
-        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
-            self?.hideCalendarPanel()
-        }
-    }
-
-    private func removeEventMonitors() {
-        if let localMonitor {
-            NSEvent.removeMonitor(localMonitor)
-            self.localMonitor = nil
-        }
-        if let globalMonitor {
-            NSEvent.removeMonitor(globalMonitor)
-            self.globalMonitor = nil
+    private func togglePopover() {
+        popoverPicker.dateValue = selectedDate
+        if popover.isShown {
+            popover.performClose(nil)
+        } else {
+            popover.show(relativeTo: bounds, of: self, preferredEdge: .maxY)
         }
     }
 
@@ -836,7 +703,7 @@ private final class CommandAwareDateField: NSControl {
             : (placeholderString ?? "")
         textField.textColor = hasExplicitValue ? .labelColor : .placeholderTextColor
 
-        let isFocused = window?.firstResponder === self || isCalendarPopoverShown
+        let isFocused = window?.firstResponder === self
         layer?.borderColor = (isFocused
             ? NSColor.white.withAlphaComponent(0.95)
             : NSColor.separatorColor.withAlphaComponent(0.75)).cgColor
