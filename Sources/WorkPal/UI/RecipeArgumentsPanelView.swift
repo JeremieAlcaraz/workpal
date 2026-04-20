@@ -659,18 +659,17 @@ private final class CommandAwareDateField: NSControl {
         popoverPicker.translatesAutoresizingMaskIntoConstraints = false
 
         let inset: CGFloat = 8
+        let pickerSize = popoverPicker.fittingSize
 
         content.addSubview(popoverPicker)
         NSLayoutConstraint.activate([
-            popoverPicker.topAnchor.constraint(equalTo: content.topAnchor, constant: inset),
-            popoverPicker.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: inset),
-            popoverPicker.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -inset),
-            popoverPicker.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -inset)
+            popoverPicker.centerXAnchor.constraint(equalTo: content.centerXAnchor),
+            popoverPicker.centerYAnchor.constraint(equalTo: content.centerYAnchor),
+            popoverPicker.widthAnchor.constraint(equalToConstant: pickerSize.width),
+            popoverPicker.heightAnchor.constraint(equalToConstant: pickerSize.height)
         ])
 
         // Size from picker's natural footprint + uniform padding on all sides.
-        content.layoutSubtreeIfNeeded()
-        let pickerSize = popoverPicker.fittingSize
         let targetSize = NSSize(
             width: max(190, pickerSize.width + (inset * 2)),
             height: max(200, pickerSize.height + (inset * 2))
