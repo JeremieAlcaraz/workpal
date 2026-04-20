@@ -102,6 +102,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
     private var argumentsPanelLeadingConstraint: NSLayoutConstraint?
     private var argumentsPanelTrailingConstraint: NSLayoutConstraint?
     private var argumentsPanelBottomConstraint: NSLayoutConstraint?
+    private var stablePaletteOriginX: CGFloat?
 
     // MARK: - Init
 
@@ -240,6 +241,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
         hideArgumentsPanel()
         applyMode(.collapsed, animated: false)
         panel?.orderOut(nil)
+        stablePaletteOriginX = nil
     }
 
     var isVisible: Bool {
@@ -254,6 +256,9 @@ final class DisplayBasedCommandPaletteController: NSObject {
             NSApp.activate(ignoringOtherApps: true)
         }
         panel.makeKeyAndOrderFront(nil)
+        if stablePaletteOriginX == nil {
+            stablePaletteOriginX = panel.frame.minX
+        }
         panel.contentView?.layoutSubtreeIfNeeded()
         if let layout = composer.layout as? SearchableLayoutProtocol {
             layout.focusSearch()
@@ -359,7 +364,10 @@ final class DisplayBasedCommandPaletteController: NSObject {
 
     private func applyFilter(query: String) {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let stableOriginX = panel?.frame.origin.x
+        if stablePaletteOriginX == nil {
+            stablePaletteOriginX = panel?.frame.minX
+        }
+        let stableOriginX = stablePaletteOriginX ?? panel?.frame.origin.x
 
         if trimmed.isEmpty {
             composer.clearContent()
@@ -395,6 +403,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
             if changed {
                 panel.setFrame(frame, display: true, animate: false)
             }
+            stablePaletteOriginX = frame.minX
         }
     }
 
@@ -451,7 +460,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
         if modeChanged {
             var frame = panel.frame
             let topY = frame.maxY
-            let leftX = frame.minX
+            let leftX = stablePaletteOriginX ?? frame.minX
 
             frame.size.width = targetWidth
             frame.size.height = targetHeight
