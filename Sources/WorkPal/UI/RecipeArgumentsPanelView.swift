@@ -540,7 +540,7 @@ private final class CommandAwareDateField: NSControl {
     private let textField = NSTextField()
     private let calendarButton = NSButton()
     private let popover = NSPopover()
-    private let popoverPicker = NSDatePicker()
+    private let popoverPicker = CommandAwareDatePicker()
 
     private var hasExplicitValue = false
     private var selectedDate = Date()
@@ -656,6 +656,9 @@ private final class CommandAwareDateField: NSControl {
         popoverPicker.drawsBackground = false
         popoverPicker.target = self
         popoverPicker.action = #selector(onPopoverDateChanged)
+        popoverPicker.onConfirm = { [weak self] in
+            self?.confirmPopoverSelection()
+        }
         popoverPicker.translatesAutoresizingMaskIntoConstraints = false
 
         let inset: CGFloat = 8
@@ -690,6 +693,10 @@ private final class CommandAwareDateField: NSControl {
     }
 
     @objc private func onPopoverDateChanged() {
+        confirmPopoverSelection()
+    }
+
+    private func confirmPopoverSelection() {
         selectedDate = popoverPicker.dateValue
         hasExplicitValue = true
         updateDisplay()
@@ -703,6 +710,10 @@ private final class CommandAwareDateField: NSControl {
             popover.performClose(nil)
         } else {
             popover.show(relativeTo: bounds, of: self, preferredEdge: .maxY)
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.popover.contentViewController?.view.window?.makeFirstResponder(self.popoverPicker)
+            }
         }
     }
 
@@ -721,6 +732,18 @@ private final class CommandAwareDateField: NSControl {
         layer?.shadowOpacity = isFocused ? 0.55 : 0
         layer?.shadowRadius = isFocused ? 6 : 0
         layer?.shadowOffset = .zero
+    }
+}
+
+private final class CommandAwareDatePicker: NSDatePicker {
+    var onConfirm: (() -> Void)?
+
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == UInt16(kVK_Return) || event.keyCode == UInt16(kVK_ANSI_KeypadEnter) {
+            onConfirm?()
+            return
+        }
+        super.keyDown(with: event)
     }
 }
 
