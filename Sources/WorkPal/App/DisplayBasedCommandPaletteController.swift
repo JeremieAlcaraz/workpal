@@ -375,8 +375,24 @@ final class DisplayBasedCommandPaletteController: NSObject {
 
         if let stableOriginX, let panel {
             var frame = panel.frame
+            let expectedWidth: CGFloat
+            if displayMode == .collapsed {
+                expectedWidth = compactWidth
+            } else {
+                let isBrowser = composer.layout is BrowserLayoutView
+                expectedWidth = isBrowser ? browserExpandedWidth : expandedWidth
+            }
+
+            var changed = false
             if abs(frame.origin.x - stableOriginX) > 0.5 {
                 frame.origin.x = stableOriginX
+                changed = true
+            }
+            if abs(frame.size.width - expectedWidth) > 0.5 {
+                frame.size.width = expectedWidth
+                changed = true
+            }
+            if changed {
                 panel.setFrame(frame, display: true, animate: false)
             }
         }
@@ -435,11 +451,11 @@ final class DisplayBasedCommandPaletteController: NSObject {
         if modeChanged {
             var frame = panel.frame
             let topY = frame.maxY
-            let centerX = frame.midX
+            let leftX = frame.minX
 
             frame.size.width = targetWidth
             frame.size.height = targetHeight
-            frame.origin.x = centerX - (targetWidth / 2)
+            frame.origin.x = leftX
             frame.origin.y = topY - targetHeight
 
             panel.setFrame(frame, display: true, animate: false)
