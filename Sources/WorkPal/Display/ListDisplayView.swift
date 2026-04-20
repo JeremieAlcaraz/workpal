@@ -364,7 +364,7 @@ final class ListItemView: NSCollectionViewItem {
         // When a recipe with arguments is selected, the inline argument controls
         // are rendered over the row. Reduce visual collisions with row metadata.
         let suppressMetadataForInlineOverlay = isSelected && argumentsCount > 0
-        titleLabel.isHidden = suppressMetadataForInlineOverlay
+        titleLabel.isHidden = false
         subtitleLabel.isHidden = suppressMetadataForInlineOverlay || item.displaySubtitle == nil
         rightStackView.isHidden = suppressMetadataForInlineOverlay
 
