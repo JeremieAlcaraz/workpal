@@ -41,6 +41,7 @@ final class RecipeArgumentsPanelView: NSView {
     private(set) var visibleInputCount = 0
 
     private var presentationStyle: PresentationStyle = .docked
+    private var inlineAvailableWidth: CGFloat = 340
     private var inputOrder: [String] = []
     private var inputByName: [String: RecipeInput] = [:]
     private var controls: [String: NSControl] = [:]
@@ -90,6 +91,13 @@ final class RecipeArgumentsPanelView: NSView {
         applyStyle()
     }
 
+    func setInlineAvailableWidth(_ width: CGFloat) {
+        inlineAvailableWidth = max(120, width)
+        if presentationStyle == .inline {
+            applyStyle()
+        }
+    }
+
     func configure(for recipe: Recipe?) {
         clearRows()
         currentRecipeID = recipe?.id
@@ -100,7 +108,8 @@ final class RecipeArgumentsPanelView: NSView {
             return
         }
 
-        let inputs = Array(recipe.inputs.prefix(3))
+        let baseInputs = Array(recipe.inputs.prefix(3))
+        let inputs = orderedInputs(baseInputs)
         visibleInputCount = inputs.count
         isHidden = inputs.isEmpty
 
@@ -164,10 +173,12 @@ final class RecipeArgumentsPanelView: NSView {
         fieldsStackView.spacing = isInline ? 10 : 8
         fieldsStackView.alignment = isInline ? .centerY : .leading
 
+        let inlineWidths = isInline ? inlineControlWidths() : [:]
+
         for name in inputOrder {
             inputLabels[name]?.isHidden = isInline
             errorLabels[name]?.isHidden = isInline || (errorLabels[name]?.stringValue.isEmpty ?? true)
-            controlWidthConstraints[name]?.constant = isInline ? 110 : 260
+            controlWidthConstraints[name]?.constant = isInline ? (inlineWidths[name] ?? 110) : 260
         }
     }
 
@@ -183,6 +194,120 @@ final class RecipeArgumentsPanelView: NSView {
         controlWidthConstraints.removeAll()
         inputLabels.removeAll()
         errorLabels.removeAll()
+    }
+
+    private func orderedInputs(_ inputs: [RecipeInput]) -> [RecipeInput] {
+        guard presentationStyle == .inline else { return inputs }
+
+        return inputs
+            .enumerated()
+            .sorted { lhs, rhs in
+                let l = inlinePriority(for: lhs.element.type)
+                let r = inlinePriority(for: rhs.element.type)
+                if l != r { return l < r }
+                return lhs.offset < rhs.offset
+            }
+            .map(\.element)
+    }
+
+    private func inlinePriority(for type: RecipeInputType) -> Int {
+        switch type {
+        case .string, .number, .boolean:
+            return 0
+        case .choice:
+            return 1
+        case .date:
+            return 2
+        }
+    }
+
+    private func inlineControlWidths() -> [String: CGFloat] {
+        guard !inputOrder.isEmpty else { return [:] }
+
+        let spacing = CGFloat(max(0, inputOrder.count - 1)) * 10
+        let available = max(140, inlineAvailableWidth - spacing)
+
+        var widths: [String: CGFloat] = [:]
+        var minWidths: [String: CGFloat] = [:]
+        var sumPreferred: CGFloat = 0
+        var sumMinimum: CGFloat = 0
+
+        for name in inputOrder {
+            let inputType = inputByName[name]?.type ?? .string
+            let minW = minimumInlineWidth(for: inputType)
+            let prefW = preferredInlineWidth(for: inputType)
+            minWidths[name] = minW
+            widths[name] = prefW
+            sumMinimum += minW
+            sumPreferred += prefW
+        }
+
+        if available < sumPreferred {
+            var overflow = sumPreferred - max(sumMinimum, available)
+            let shrinkOrder = inputOrder.sorted { lhs, rhs in
+                shrinkPriority(for: inputByName[lhs]?.type ?? .string) > shrinkPriority(for: inputByName[rhs]?.type ?? .string)
+            }
+
+            for name in shrinkOrder where overflow > 0 {
+                guard let current = widths[name], let minW = minWidths[name] else { continue }
+                let capacity = max(0, current - minW)
+                let reduction = min(capacity, overflow)
+                widths[name] = current - reduction
+                overflow -= reduction
+            }
+        } else if available > sumPreferred {
+            var remaining = available - sumPreferred
+            if let textName = inputOrder.first(where: { name in
+                guard let type = inputByName[name]?.type else { return false }
+                return type == .string || type == .number || type == .boolean
+            }) {
+                let grow = min(remaining, 70)
+                widths[textName] = (widths[textName] ?? 0) + grow
+                remaining -= grow
+            }
+
+            if remaining > 0, !inputOrder.isEmpty {
+                let extraEach = remaining / CGFloat(inputOrder.count)
+                for name in inputOrder {
+                    widths[name] = (widths[name] ?? 0) + extraEach
+                }
+            }
+        }
+
+        return widths
+    }
+
+    private func minimumInlineWidth(for type: RecipeInputType) -> CGFloat {
+        switch type {
+        case .string, .number, .boolean:
+            return 100
+        case .choice:
+            return 90
+        case .date:
+            return 118
+        }
+    }
+
+    private func preferredInlineWidth(for type: RecipeInputType) -> CGFloat {
+        switch type {
+        case .string, .number, .boolean:
+            return 160
+        case .choice:
+            return 120
+        case .date:
+            return 138
+        }
+    }
+
+    private func shrinkPriority(for type: RecipeInputType) -> Int {
+        switch type {
+        case .string, .number, .boolean:
+            return 3
+        case .date:
+            return 2
+        case .choice:
+            return 1
+        }
     }
 
     private func addRow(for input: RecipeInput) {
