@@ -113,7 +113,15 @@ final class ListDisplayView: NSObject, ViewProtocol {
         collectionView.reloadItems(at: Set(indexPathsToReload))
 
         let indexPath = IndexPath(item: index, section: 0)
-        collectionView.scrollToItems(at: [indexPath], scrollPosition: .nearestHorizontalEdge)
+        collectionView.scrollToItems(at: [indexPath], scrollPosition: .nearestVerticalEdge)
+
+        // Guard against unintended horizontal drift: keep list pinned to left.
+        var origin = scrollView.contentView.bounds.origin
+        if origin.x != 0 {
+            origin.x = 0
+            scrollView.contentView.scroll(to: origin)
+            scrollView.reflectScrolledClipView(scrollView.contentView)
+        }
     }
 
     // MARK: - ViewProtocol
