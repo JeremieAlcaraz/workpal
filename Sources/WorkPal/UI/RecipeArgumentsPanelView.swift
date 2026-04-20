@@ -1,6 +1,11 @@
 import AppKit
 
 final class RecipeArgumentsPanelView: NSView {
+    enum PresentationStyle {
+        case docked
+        case inline
+    }
+
     var onSubmit: (([String: String]) -> Void)?
     var onCancel: (() -> Void)?
     var onBackTabFromFirstField: (() -> Void)?
@@ -25,9 +30,11 @@ final class RecipeArgumentsPanelView: NSView {
     private(set) var currentRecipeID: String?
     private(set) var visibleInputCount = 0
 
+    private var presentationStyle: PresentationStyle = .docked
     private var inputOrder: [String] = []
     private var fields: [String: NSTextField] = [:]
     private var fieldsByIndex: [Int: NSTextField] = [:]
+    private var inputLabels: [String: NSTextField] = [:]
     private var errorLabels: [String: NSTextField] = [:]
 
     override init(frame frameRect: NSRect) {
@@ -54,6 +61,11 @@ final class RecipeArgumentsPanelView: NSView {
             stackView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
             stackView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8)
         ])
+    }
+
+    func setPresentationStyle(_ style: PresentationStyle) {
+        presentationStyle = style
+        applyStyle()
     }
 
     func configure(for recipe: Recipe?) {
@@ -95,7 +107,27 @@ final class RecipeArgumentsPanelView: NSView {
     func setError(for inputName: String, message: String?) {
         guard let label = errorLabels[inputName] else { return }
         label.stringValue = message ?? ""
-        label.isHidden = (message == nil || message?.isEmpty == true)
+        let shouldHide = (message == nil || message?.isEmpty == true) || presentationStyle == .inline
+        label.isHidden = shouldHide
+    }
+
+    private func applyStyle() {
+        let isInline = presentationStyle == .inline
+        titleLabel.isHidden = isInline
+        layer?.cornerRadius = isInline ? 6 : 8
+        layer?.backgroundColor = isInline
+            ? NSColor.black.withAlphaComponent(0.35).cgColor
+            : NSColor.windowBackgroundColor.withAlphaComponent(0.45).cgColor
+
+        for name in inputOrder {
+            inputLabels[name]?.isHidden = isInline
+            errorLabels[name]?.isHidden = isInline || (errorLabels[name]?.stringValue.isEmpty ?? true)
+            if let field = fields[name] {
+                for constraint in field.constraints where constraint.firstAttribute == .width {
+                    constraint.constant = isInline ? 320 : 260
+                }
+            }
+        }
     }
 
     private func clearRows() {
@@ -106,6 +138,7 @@ final class RecipeArgumentsPanelView: NSView {
         inputOrder.removeAll()
         fields.removeAll()
         fieldsByIndex.removeAll()
+        inputLabels.removeAll()
         errorLabels.removeAll()
     }
 
@@ -144,9 +177,11 @@ final class RecipeArgumentsPanelView: NSView {
 
         fields[input.name] = field
         fieldsByIndex[field.tag] = field
+        inputLabels[input.name] = label
         errorLabels[input.name] = errorLabel
 
         stackView.addArrangedSubview(row)
+        applyStyle()
     }
 
     private func placeholder(for input: RecipeInput) -> String {

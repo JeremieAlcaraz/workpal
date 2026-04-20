@@ -101,6 +101,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
     private var argumentsPanelTopConstraint: NSLayoutConstraint?
     private var argumentsPanelLeadingConstraint: NSLayoutConstraint?
     private var argumentsPanelTrailingConstraint: NSLayoutConstraint?
+    private var argumentsPanelBottomConstraint: NSLayoutConstraint?
 
     // MARK: - Init
 
@@ -330,12 +331,15 @@ final class DisplayBasedCommandPaletteController: NSObject {
         let argumentsTop = argumentsPanel.topAnchor.constraint(equalTo: hostView.topAnchor, constant: 220)
         let argumentsLeading = argumentsPanel.leadingAnchor.constraint(equalTo: hostView.leadingAnchor, constant: 14)
         let argumentsTrailing = argumentsPanel.trailingAnchor.constraint(equalTo: hostView.trailingAnchor, constant: -14)
+        let argumentsBottom = argumentsPanel.bottomAnchor.constraint(lessThanOrEqualTo: hostView.bottomAnchor, constant: -8)
         argumentsTop.isActive = false
         argumentsLeading.isActive = false
         argumentsTrailing.isActive = false
+        argumentsBottom.isActive = false
         self.argumentsPanelTopConstraint = argumentsTop
         self.argumentsPanelLeadingConstraint = argumentsLeading
         self.argumentsPanelTrailingConstraint = argumentsTrailing
+        self.argumentsPanelBottomConstraint = argumentsBottom
 
         NSLayoutConstraint.activate([
             rootView.topAnchor.constraint(equalTo: hostView.topAnchor),
@@ -469,9 +473,11 @@ final class DisplayBasedCommandPaletteController: NSObject {
             return
         }
         argumentsPanelVisible = true
+        argumentsPanel?.setPresentationStyle(.inline)
         argumentsPanelLeadingConstraint?.isActive = true
         argumentsPanelTrailingConstraint?.isActive = true
         argumentsPanelTopConstraint?.isActive = true
+        argumentsPanelBottomConstraint?.isActive = true
         argumentsPanel?.configure(for: recipe)
         argumentsPanel?.isHidden = false
         applyMode(.expanded, animated: false)
@@ -488,9 +494,11 @@ final class DisplayBasedCommandPaletteController: NSObject {
             return
         }
         argumentsPanelVisible = true
+        argumentsPanel?.setPresentationStyle(.inline)
         argumentsPanelLeadingConstraint?.isActive = true
         argumentsPanelTrailingConstraint?.isActive = true
         argumentsPanelTopConstraint?.isActive = true
+        argumentsPanelBottomConstraint?.isActive = true
         argumentsPanel?.configure(for: recipe)
         argumentsPanel?.isHidden = false
         applyMode(.expanded, animated: false)
@@ -506,6 +514,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
         argumentsPanelTopConstraint?.isActive = false
         argumentsPanelLeadingConstraint?.isActive = false
         argumentsPanelTrailingConstraint?.isActive = false
+        argumentsPanelBottomConstraint?.isActive = false
     }
 
     private func positionArgumentsPanelInline() {
@@ -519,17 +528,26 @@ final class DisplayBasedCommandPaletteController: NSObject {
         rootView.layoutSubtreeIfNeeded()
         argsPanel.layoutSubtreeIfNeeded()
 
-        let panelHeight = max(84, argsPanel.fittingSize.height)
+        let panelHeight = max(44, argsPanel.fittingSize.height)
         let hostHeight = hostView.bounds.height
+        let hostWidth = hostView.bounds.width
 
         if let selectedFrameInRoot = composer.selectedItemFrameInRootView {
             let selectedFrame = rootView.convert(selectedFrameInRoot, to: hostView)
-            let desiredBottom = max(8, selectedFrame.minY - panelHeight - 6)
-            let desiredTop = desiredBottom + panelHeight
-            let topConstant = max(8, min(hostHeight - panelHeight - 8, hostHeight - desiredTop))
+
+            let desiredY = selectedFrame.midY - (panelHeight / 2)
+            let topConstant = max(8, min(hostHeight - panelHeight - 8, hostHeight - (desiredY + panelHeight)))
             argumentsPanelTopConstraint?.constant = topConstant
+
+            let inlineStart = selectedFrame.minX + selectedFrame.width * 0.58
+            let left = max(16, min(hostWidth - 260, inlineStart))
+            let rightInset = max(16, hostWidth - selectedFrame.maxX + 12)
+            argumentsPanelLeadingConstraint?.constant = left
+            argumentsPanelTrailingConstraint?.constant = -rightInset
         } else {
             argumentsPanelTopConstraint?.constant = max(8, hostHeight - panelHeight - 12)
+            argumentsPanelLeadingConstraint?.constant = 14
+            argumentsPanelTrailingConstraint?.constant = -14
         }
     }
 
