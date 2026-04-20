@@ -359,6 +359,7 @@ final class DisplayBasedCommandPaletteController: NSObject {
 
     private func applyFilter(query: String) {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let stableOriginX = panel?.frame.origin.x
 
         if trimmed.isEmpty {
             composer.clearContent()
@@ -370,6 +371,14 @@ final class DisplayBasedCommandPaletteController: NSObject {
                 composer.pushContent(items)
             }
             applyMode(.expanded, animated: true)
+        }
+
+        if let stableOriginX, let panel {
+            var frame = panel.frame
+            if abs(frame.origin.x - stableOriginX) > 0.5 {
+                frame.origin.x = stableOriginX
+                panel.setFrame(frame, display: true, animate: false)
+            }
         }
     }
 
