@@ -642,7 +642,7 @@ private final class CommandAwareDateField: NSControl {
         let vc = NSViewController()
         let content = NSView(frame: .zero)
         content.wantsLayer = true
-        content.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+        content.layer?.backgroundColor = NSColor.clear.cgColor
 
         popover.appearance = NSAppearance(named: .darkAqua)
 
