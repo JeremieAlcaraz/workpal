@@ -349,8 +349,6 @@ final class ListItemView: NSCollectionViewItem {
     func configure(with item: DisplayItem, isSelected: Bool) {
         titleLabel.stringValue = item.displayTitle
         subtitleLabel.stringValue = item.displaySubtitle ?? ""
-        subtitleLabel.isHidden = item.displaySubtitle == nil
-
         if let image = NSImage(systemSymbolName: item.displayIconName, accessibilityDescription: item.displayTitle) {
             iconView.image = image
         }
@@ -362,6 +360,12 @@ final class ListItemView: NSCollectionViewItem {
         } else {
             argumentCountBadge.isHidden = true
         }
+
+        // When a recipe with arguments is selected, the inline argument controls
+        // are rendered over the row. Reduce visual collisions with row metadata.
+        let suppressMetadataForInlineOverlay = isSelected && argumentsCount > 0
+        subtitleLabel.isHidden = suppressMetadataForInlineOverlay || item.displaySubtitle == nil
+        rightStackView.isHidden = suppressMetadataForInlineOverlay
 
         // Configure risk indicator
         let riskLevel = item.displayMetadata.riskLevel

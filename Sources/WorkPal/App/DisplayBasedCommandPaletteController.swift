@@ -554,11 +554,11 @@ final class DisplayBasedCommandPaletteController: NSObject {
             let targetWidthByInputs: CGFloat
             switch argsPanel.visibleInputCount {
             case 1:
-                targetWidthByInputs = 240
+                targetWidthByInputs = 280
             case 2:
-                targetWidthByInputs = 390
+                targetWidthByInputs = 440
             default:
-                targetWidthByInputs = 540
+                targetWidthByInputs = 600
             }
 
             let targetPanelWidth = min(hostWidth - 32, targetWidthByInputs)
