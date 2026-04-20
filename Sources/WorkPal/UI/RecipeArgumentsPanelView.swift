@@ -124,7 +124,7 @@ final class RecipeArgumentsPanelView: NSView {
             errorLabels[name]?.isHidden = isInline || (errorLabels[name]?.stringValue.isEmpty ?? true)
             if let field = fields[name] {
                 for constraint in field.constraints where constraint.firstAttribute == .width {
-                    constraint.constant = isInline ? 320 : 260
+                    constraint.constant = isInline ? 110 : 260
                 }
             }
         }
