@@ -539,9 +539,13 @@ final class DisplayBasedCommandPaletteController: NSObject {
             let topConstant = max(8, min(hostHeight - panelHeight - 8, hostHeight - (desiredY + panelHeight)))
             argumentsPanelTopConstraint?.constant = topConstant
 
-            let inlineStart = selectedFrame.minX + selectedFrame.width * 0.58
-            let left = max(16, min(hostWidth - 260, inlineStart))
-            let rightInset = max(16, hostWidth - selectedFrame.maxX + 12)
+            // Keep horizontal placement stable in the "action zone" (right side)
+            // to avoid auto-layout feedback loops moving the whole panel.
+            let rightInset: CGFloat = 20
+            let minPanelWidth: CGFloat = 240
+            let preferredLeft = hostWidth * 0.58
+            let maxLeft = max(16, hostWidth - rightInset - minPanelWidth)
+            let left = max(16, min(maxLeft, preferredLeft))
             argumentsPanelLeadingConstraint?.constant = left
             argumentsPanelTrailingConstraint?.constant = -rightInset
         } else {
