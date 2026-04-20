@@ -1,16 +1,15 @@
 {
   "id": "apps.memos-open",
   "title": "Je veux voir mes memos",
-  "description": "Ouvre Memos dans le navigateur par défaut (preset/date/tag optionnels)",
+  "description": "Ouvre Memos dans le navigateur par défaut (date/tag optionnels)",
   "keywords": ["memos", "memo", "notes", "journal"],
   "tags": ["apps"],
   "enabled": true,
   "inputs": [
-    { "name": "preset", "type": "choice", "required": false, "default": "today", "options": ["today", "yesterday", "none"] },
     { "name": "date", "type": "date", "required": false, "default": "", "options": [] },
     { "name": "tag", "type": "string", "required": false, "default": "", "options": [] }
   ],
   "steps": [
-    { "run": "local.open", "target": "https://memos.example.com/{{qjoin:?filter=:%2C:displayTime:date|preset:tagSearch:tag}}" }
+    { "run": "local.open", "target": "https://memos.example.com/{{qjoin:?filter=:%2C:displayTime:date:tagSearch:tag}}" }
   ]
 }
