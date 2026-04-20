@@ -640,16 +640,10 @@ private final class CommandAwareDateField: NSControl {
         popover.animates = true
 
         let vc = NSViewController()
-        // Keep popover compact: calendar-only surface without oversized empty area.
-        let content = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: 170, height: 186))
-        content.material = .popover
-        content.blendingMode = .withinWindow
-        content.state = .active
+        // Keep popover minimal: only the calendar, no extra inner card.
+        let content = NSView(frame: NSRect(x: 0, y: 0, width: 158, height: 174))
         content.wantsLayer = true
-        content.layer?.cornerRadius = 12
-        content.layer?.cornerCurve = .continuous
-        content.layer?.borderWidth = 1
-        content.layer?.borderColor = NSColor.white.withAlphaComponent(0.14).cgColor
+        content.layer?.backgroundColor = NSColor.clear.cgColor
 
         popover.appearance = NSAppearance(named: .darkAqua)
 
@@ -667,10 +661,10 @@ private final class CommandAwareDateField: NSControl {
 
         content.addSubview(popoverPicker)
         NSLayoutConstraint.activate([
-            popoverPicker.topAnchor.constraint(equalTo: content.topAnchor, constant: 6),
-            popoverPicker.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 6),
-            popoverPicker.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -6),
-            popoverPicker.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -6)
+            popoverPicker.topAnchor.constraint(equalTo: content.topAnchor),
+            popoverPicker.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            popoverPicker.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            popoverPicker.bottomAnchor.constraint(equalTo: content.bottomAnchor)
         ])
 
         vc.view = content
