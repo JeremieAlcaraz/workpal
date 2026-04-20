@@ -640,10 +640,9 @@ private final class CommandAwareDateField: NSControl {
         popover.animates = true
 
         let vc = NSViewController()
-        // Keep popover as tight as possible around the calendar.
         let content = NSView(frame: .zero)
         content.wantsLayer = true
-        content.layer?.backgroundColor = NSColor.clear.cgColor
+        content.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
 
         popover.appearance = NSAppearance(named: .darkAqua)
 
@@ -659,18 +658,23 @@ private final class CommandAwareDateField: NSControl {
         popoverPicker.action = #selector(onPopoverDateChanged)
         popoverPicker.translatesAutoresizingMaskIntoConstraints = false
 
+        let inset: CGFloat = 8
+
         content.addSubview(popoverPicker)
         NSLayoutConstraint.activate([
-            popoverPicker.topAnchor.constraint(equalTo: content.topAnchor),
-            popoverPicker.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            popoverPicker.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            popoverPicker.bottomAnchor.constraint(equalTo: content.bottomAnchor)
+            popoverPicker.topAnchor.constraint(equalTo: content.topAnchor, constant: inset),
+            popoverPicker.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: inset),
+            popoverPicker.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -inset),
+            popoverPicker.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -inset)
         ])
 
-        // Ask AppKit for the picker's natural footprint and size the popover to match.
+        // Size from picker's natural footprint + uniform padding on all sides.
         content.layoutSubtreeIfNeeded()
         let pickerSize = popoverPicker.fittingSize
-        let targetSize = NSSize(width: max(150, pickerSize.width), height: max(180, pickerSize.height))
+        let targetSize = NSSize(
+            width: max(190, pickerSize.width + (inset * 2)),
+            height: max(200, pickerSize.height + (inset * 2))
+        )
         content.frame = NSRect(origin: .zero, size: targetSize)
 
         vc.view = content
