@@ -1,0 +1,27 @@
+{
+  "id": "sys.clean-mac-disk",
+  "title": "Nettoyer l'espace disque (Mac)",
+  "description": "Ouvre WezTerm à la racine ~ et lance dua i pour nettoyer le disque",
+  "keywords": ["clean", "disk", "mac", "dua", "nettoyer", "disque", "espace"],
+  "tags": ["sys", "terminal", "maintenance"],
+  "enabled": true,
+  "risk": "safe",
+  "steps": [
+    {
+      "run": "local.shell",
+      "cmd": [
+        "zsh",
+        "-lc",
+        "if wezterm cli list >/dev/null 2>&1; then win_id=\"$(wezterm cli list | awk 'NR==2 {print $1}')\"; [ -n \"$win_id\" ] && wezterm cli spawn --window-id \"$win_id\" --cwd \"$HOME\" -- dua i >/dev/null 2>&1 || wezterm start --cwd \"$HOME\" -- dua i >/dev/null 2>&1; else wezterm start --cwd \"$HOME\" -- dua i >/dev/null 2>&1; fi"
+      ]
+    },
+    {
+      "run": "local.shell",
+      "cmd": [
+        "zsh",
+        "-lc",
+        "sleep 0.2; osascript -e 'tell application \"WezTerm\" to activate' >/dev/null 2>&1 || true"
+      ]
+    }
+  ]
+}
