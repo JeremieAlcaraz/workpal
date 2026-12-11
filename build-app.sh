@@ -41,7 +41,24 @@ cat > WorkPal.app/Contents/Info.plist << 'EOF'
 </plist>
 EOF
 
-# 5. Create LaunchAgent for startup (optional)
+# 5. Sign with a stable identity so macOS keeps the Accessibility grant across rebuilds
+#    (an ad-hoc signature changes on every build and TCC then treats it as a new app).
+SIGN_IDENTITY="${WORKPAL_SIGN_IDENTITY:-}"
+if [ -z "$SIGN_IDENTITY" ]; then
+    SIGN_IDENTITY=$(security find-identity -v -p codesigning 2>/dev/null \
+        | grep -E '"(Local Dev Signing|Apple Development[^"]*|Developer ID Application[^"]*)"' \
+        | head -1 | sed -E 's/.*"(.*)"/\1/')
+fi
+if [ -n "$SIGN_IDENTITY" ]; then
+    echo "🔏 Signing with \"$SIGN_IDENTITY\"..."
+    codesign --force --sign "$SIGN_IDENTITY" --identifier com.jeremie.workpal WorkPal.app
+else
+    echo "⚠️  No stable signing identity found: ad-hoc signature, Accessibility must be granted again after each build."
+    echo "   Set WORKPAL_SIGN_IDENTITY or create a code-signing certificate in Keychain Access."
+    codesign --force --sign - WorkPal.app
+fi
+
+# 6. Create LaunchAgent for startup (optional)
 echo "🔧 Creating LaunchAgent (optional)..."
 mkdir -p ~/Library/LaunchAgents
 cat > ~/Library/LaunchAgents/com.jeremie.workpal.plist << EOF
