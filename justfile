@@ -45,3 +45,7 @@ uninstall:
     launchctl unload ~/Library/LaunchAgents/com.jeremie.workpal.plist 2>/dev/null || true
     rm -f ~/Library/LaunchAgents/com.jeremie.workpal.plist
     @echo "🗑️ LaunchAgent removed"
+
+# Publish the filtered public copy to GitHub (one-way, Gitea → GitHub). Add --force after a .showcase/ change.
+publish-github *args:
+    python3 ~/code/dotfiles/scripts/showcase/publish.py . --push {{args}}
