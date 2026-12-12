@@ -1,0 +1,55 @@
+{
+  "duration": 14,
+  "recorder": [
+    "/Applications/Openscreen.app/Contents/MacOS/Openscreen",
+    "record",
+    "--display",
+    "0",
+    "--duration",
+    "{duration}",
+    "--project",
+    "{out}.openscreen",
+    "--json"
+  ],
+  "steps": [
+    {
+      "wait": 1.0,
+      "activate": "com.jeremie.workpal",
+      "chord": [
+        "cmd",
+        "alt",
+        "space"
+      ]
+    },
+    {
+      "wait": 0.7,
+      "type": "git"
+    },
+    {
+      "wait": 1.8,
+      "key": "delete",
+      "times": 3
+    },
+    {
+      "wait": 0.2,
+      "type": "search"
+    },
+    {
+      "wait": 2.0,
+      "key": "delete",
+      "times": 6
+    },
+    {
+      "wait": 0.2,
+      "type": "journal"
+    },
+    {
+      "wait": 2.6,
+      "key": "escape"
+    },
+    {
+      "wait": 0.3,
+      "key": "escape"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "apps.open-browser",
+  "title": "Open GitHub",
+  "description": "Open GitHub homepage in default browser",
+  "keywords": ["open", "browser", "github"],
+  "tags": ["apps"],
+  "enabled": true,
+  "steps": [
+    { "run": "local.open", "target": "https://github.com" }
+  ]
+}

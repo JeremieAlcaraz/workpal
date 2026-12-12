@@ -1,0 +1,4 @@
+{
+  "paletteTrigger": { "mode": "doubleRightShift", "doubleTapWindowMs": 500, "disableAfterTypingMs": 300 },
+  "hotkey": { "enabled": true, "modifiers": ["cmd", "alt"], "key": "space" }
+}

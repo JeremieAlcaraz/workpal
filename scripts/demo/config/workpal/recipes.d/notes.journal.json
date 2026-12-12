@@ -1,0 +1,15 @@
+{
+  "id": "notes.journal",
+  "title": "Open Journal Entry",
+  "description": "Open the journal at a given date",
+  "keywords": ["journal", "notes", "date"],
+  "tags": ["notes"],
+  "enabled": true,
+  "inputs": [
+    { "name": "date", "type": "date", "required": false, "default": "", "options": [] },
+    { "name": "mood", "type": "choice", "required": false, "default": "focused", "options": ["focused", "relaxed", "tired"] }
+  ],
+  "steps": [
+    { "run": "local.open", "target": "https://example.com/journal{{query:date:?day=}}" }
+  ]
+}

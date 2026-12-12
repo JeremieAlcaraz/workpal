@@ -1,0 +1,11 @@
+{
+  "id": "dev.git-status",
+  "title": "Git Status",
+  "description": "Show short git status",
+  "keywords": ["git", "status"],
+  "tags": ["dev", "git"],
+  "enabled": true,
+  "steps": [
+    { "run": "local.shell", "cmd": ["git", "status", "--short"] }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "web.search",
+  "title": "Search the Web",
+  "description": "Search DuckDuckGo for a query",
+  "keywords": [
+    "search",
+    "web",
+    "ddg"
+  ],
+  "tags": [
+    "web"
+  ],
+  "enabled": true,
+  "inputs": [
+    {
+      "name": "q",
+      "type": "string",
+      "required": true,
+      "options": []
+    }
+  ],
+  "steps": [
+    {
+      "run": "local.open",
+      "target": "https://duckduckgo.com/?q={{urlencode:q}}"
+    }
+  ]
+}

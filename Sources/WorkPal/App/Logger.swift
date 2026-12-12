@@ -33,5 +33,6 @@ enum Log {
     private static func write(_ level: LogLevel, message: String, module: String) {
         let ts = formatter.string(from: Date())
         print("[\(ts)] [\(level.rawValue)] [\(module)] \(message)")
+        fflush(stdout) // a log file must be current even when stdout is not a terminal
     }
 }
