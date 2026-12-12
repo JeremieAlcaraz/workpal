@@ -1,5 +1,5 @@
 {
-  "duration": 14,
+  "duration": 20,
   "recorder": [
     "/Applications/Openscreen.app/Contents/MacOS/Openscreen",
     "record",
@@ -13,7 +13,7 @@
   ],
   "steps": [
     {
-      "wait": 1.0,
+      "wait": 3.0,
       "activate": "com.jeremie.workpal",
       "chord": [
         "cmd",
@@ -50,6 +50,18 @@
     {
       "wait": 0.3,
       "key": "escape"
+    },
+    {
+      "wait": 1.0,
+      "down": "space"
+    },
+    {
+      "wait": 1.3,
+      "type": "g"
+    },
+    {
+      "wait": 2.0,
+      "up": "space"
     }
   ]
 }

@@ -27,11 +27,15 @@ else
   read -r w h s < <(python3 -c 'import json,sys;m=json.load(open(sys.argv[1]));print(int(m["width"]),int(m["height"]),m["scale"])' "$src.json")
   vf=$(python3 -c "s=$s;print(f'crop={int(880*s)}:{int(560*s)}:{int(($w-880)/2*s)}:{int((($h-560)/2-40)*s)},')")
 fi
+# Cut OpenScreen's warm-up (empty frames before the palette) and the idle tail.
+trim_start="${DEMO_TRIM_START:-2.6}"; trim_end="${DEMO_TRIM_END:-1.2}"
+dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$src")
+keep=$(python3 -c "print(max(1.0, $dur - $trim_start - $trim_end))")
 frames="$(mktemp -d)"; trap 'rm -rf "$frames"' EXIT
 for preset in "900 12 85" "840 12 80" "800 10 80" "720 10 75"; do
   set -- $preset
   rm -f "$frames"/*.png
-  ffmpeg -loglevel error -i "$src" -vf "${vf}fps=$2,scale=$1:-1:flags=lanczos" "$frames/%04d.png"
+  ffmpeg -loglevel error -ss "$trim_start" -t "$keep" -i "$src" -vf "${vf}fps=$2,scale=$1:-1:flags=lanczos" "$frames/%04d.png"
   gifski --quiet --fps "$2" --width "$1" --quality "$3" -o "$gif" "$frames"/*.png
   gifsicle -O3 --batch "$gif" 2>/dev/null || true
   size=$(stat -f%z "$gif")

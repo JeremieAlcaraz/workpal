@@ -124,6 +124,18 @@ final class Backdrop {
 }
 
 let args = CommandLine.arguments
+if args.count == 2 && args[1] == "--probe-tap" {
+    let mask = CGEventMask(1 << CGEventType.keyDown.rawValue)
+    let cb: CGEventTapCallBack = { _, _, e, _ in Unmanaged.passUnretained(e) }
+    for (name, loc) in [("session", CGEventTapLocation.cgSessionEventTap), ("hid", .cghidEventTap)] {
+        for (oname, opt) in [("default", CGEventTapOptions.defaultTap), ("listenOnly", .listenOnly)] {
+            let t = CGEvent.tapCreate(tap: loc, place: .headInsertEventTap, options: opt, eventsOfInterest: mask, callback: cb, userInfo: nil)
+            print("tap \(name) \(oname): \(t != nil)")
+        }
+    }
+    print("AX \(AXIsProcessTrusted()) listen \(CGPreflightListenEventAccess()) post \(CGPreflightPostEventAccess())")
+    exit(0)
+}
 guard args.count == 3 else {
     FileHandle.standardError.write("usage: DemoDriver <scenario.json> <out.mov>\n".data(using: .utf8)!)
     exit(2)
